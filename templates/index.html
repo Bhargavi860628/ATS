@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareerQuest AI | Unified Recruitment Platform</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">CareerQuest AI</div>
+            <nav class="nav-tabs">
+                <div class="nav-tab active" id="tab-candidate" onclick="switchTab('candidate')">For Candidates</div>
+                <div class="nav-tab" id="tab-recruiter" onclick="switchTab('recruiter')">For Recruiters (ATS)</div>
+                <div class="nav-tab" id="tab-help" onclick="showHelp()"><i class="fas fa-question-circle"></i> Help</div>
+            </nav>
+        </header>
+
+        <!-- Candidate View -->
+        <main id="candidate-view" class="fade-in">
+            <section class="hero">
+                <h1>Elevate Your Career with <span>AI</span></h1>
+                <p>Upload your resume to get instant job recommendations, skill gap analysis, and tailored career paths.</p>
+                
+                <div class="glass-card" style="max-width: 600px; margin: 0 auto;">
+                    <div class="upload-area" id="drop-zone">
+                        <i class="fas fa-cloud-upload-alt" style="font-size: 3rem; color: var(--primary); margin-bottom: 1rem;"></i>
+                        <h3>Drop your resume here</h3>
+                        <p>Supports PDF and TXT format</p>
+                        <input type="file" id="resume-input" hidden accept=".pdf,.txt">
+                        <button class="btn btn-primary" style="margin-top: 1.5rem;" onclick="document.getElementById('resume-input').click()">Browse Files</button>
+                    </div>
+                    <div id="file-info" style="margin-top: 1rem; display: none;">
+                        <p id="filename-display"></p>
+                        <button class="btn btn-primary" style="margin-top: 1rem;" onclick="processResume()">Analyze Resume</button>
+                    </div>
+                </div>
+            </section>
+
+            <div id="candidate-dashboard" style="display: none; margin-bottom: 3rem;" class="fade-in">
+                <div class="stats-bar" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
+                    <div class="glass-card stat-card" style="padding: 1.5rem; text-align: center; margin-bottom: 0;">
+                        <p style="color: var(--text-secondary); font-size: 0.9rem;">Total Applications</p>
+                        <h2 id="stat-apps" style="margin-bottom: 0;">0</h2>
+                    </div>
+                    <div class="glass-card stat-card" style="padding: 1.5rem; text-align: center; margin-bottom: 0;">
+                        <p style="color: var(--text-secondary); font-size: 0.9rem;">Interviews Scheduled</p>
+                        <h2 id="stat-interviews" style="margin-bottom: 0;">0</h2>
+                    </div>
+                    <div class="glass-card stat-card" style="padding: 1.5rem; text-align: center; margin-bottom: 0;">
+                        <p style="color: var(--text-secondary); font-size: 0.9rem;">AI Match Accuracy</p>
+                        <h2 style="margin-bottom: 0;">98.4%</h2>
+                    </div>
+                </div>
+
+                <section id="candidate-results" class="fade-in" style="margin-top: 3rem;">
+                    <div class="dashboard-grid">
+                        <aside class="sidebar">
+                            <div class="glass-card" style="position: sticky; top: 2rem;">
+                                <h3>My Profile</h3>
+                                <div id="profile-summary">
+                                    <p style="color: var(--text-secondary); margin-bottom: 0.5rem;">Latest Skills:</p>
+                                    <div class="skills-list" id="extracted-skills">
+                                        <!-- Skills will be injected here -->
+                                    </div>
+                                </div>
+                                <div style="margin-top: 2rem;">
+                                    <p style="color: var(--text-secondary); margin-bottom: 0.5rem;">Resume History:</p>
+                                    <div id="resume-history" class="history-list">
+                                        <!-- History will be injected here -->
+                                    </div>
+                                </div>
+                                <div style="margin-top: 2rem; padding-top: 2rem; border-top: 1px solid rgba(255,255,255,0.05);">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem;">
+                                        <h4 style="margin: 0; font-size: 0.8rem;"><i class="fas fa-magic" style="color: var(--secondary);"></i> Smart Versions</h4>
+                                        <span class="badge" style="font-size: 0.6rem; background: rgba(168, 85, 247, 0.2); color: #a855f7; border: 1px solid rgba(168, 85, 247, 0.3);">AI Active</span>
+                                    </div>
+                                    <div id="resume-versions-list" style="display: flex; flex-direction: column; gap: 0.8rem;">
+                                        <!-- Versions will be injected here -->
+                                    </div>
+                                </div>
+                            </div>
+                        </aside>
+                        
+                        <div class="content">
+                            <!-- Video Introduction Section -->
+                            <div id="video-intro-section" class="glass-card" style="margin-bottom: 3rem;">
+                                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
+                                    <div>
+                                        <h3 style="margin-bottom: 0.2rem;"><i class="fas fa-video" style="color: var(--primary);"></i> AI Video Introduction</h3>
+                                        <p style="color: var(--text-secondary); font-size: 0.8rem;">Record a 30-second clip to showcase your communication skills.</p>
+                                    </div>
+                                    <div id="video-timer" style="font-family: monospace; font-weight: bold; color: var(--accent); display: none;">00:00</div>
+                                </div>
+                                
+                                <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 1.5rem;">
+                                    <div style="position: relative; border-radius: 12px; overflow: hidden; background: #000; aspect-ratio: 16/9; border: 1px solid var(--glass-border);">
+                                        <video id="video-preview" autoplay muted style="width: 100%; height: 100%; object-fit: cover;"></video>
+                                        <div id="recording-indicator" style="position: absolute; top: 1rem; right: 1rem; background: #ef4444; width: 12px; height: 12px; border-radius: 50%; display: none; box-shadow: 0 0 10px #ef4444;"></div>
+                                    </div>
+                                    <div style="display: flex; flex-direction: column; gap: 1rem;">
+                                        <div id="video-status-box" class="glass-card" style="padding: 1rem; background: rgba(99, 102, 241, 0.05); margin: 0; border-color: var(--primary-glow);">
+                                            <p style="font-size: 0.8rem; font-weight: 600;"><i class="fas fa-robot"></i> AI Ready to Analyze</p>
+                                            <p style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.2rem;">Be confident and clear.</p>
+                                        </div>
+                                        <button id="start-video-btn" class="btn btn-primary" onclick="startVideoRecording()"><i class="fas fa-camera"></i> Start Recording</button>
+                                        <button id="stop-video-btn" class="btn" style="background: var(--accent); color: white; display: none;" onclick="stopVideoRecording()"><i class="fas fa-stop-circle"></i> Stop & Submit</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- ═══ AI RESUME ANALYZER ═══════════════════════════════════════ -->
+                            <div id="resume-doctor-section" style="margin-bottom: 3rem; margin-top: 0;">
+                                <div class="glass-card" style="padding: 2rem; border: 1px solid rgba(239,68,68,0.2); background: linear-gradient(135deg, rgba(239,68,68,0.03) 0%, rgba(99,102,241,0.03) 100%);">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                                        <div>
+                                            <h2 style="margin-bottom: 0.3rem; display: flex; align-items: center; gap: 0.7rem;">
+                                                <i class="fas fa-magnifying-glass-chart" style="color: var(--primary);"></i> AI Resume Analyzer
+                                                <span style="font-size: 0.65rem; background: var(--primary-glow); color: var(--primary); border: 1px solid rgba(99,102,241,0.4); padding: 2px 8px; border-radius: 20px; font-weight: 600;">AUTO-SCAN</span>
+                                            </h2>
+                                            <p style="color: var(--text-secondary); font-size: 0.85rem;">Instant 20-point ATS audit — mistakes, weak language, missing sections & improvement actions.</p>
+                                        </div>
+                                        <div style="display: flex; gap: 0.8rem; align-items: center;">
+                                            <span id="analyzer-last-run" style="font-size: 0.72rem; color: var(--text-secondary);"></span>
+                                            <button class="btn" onclick="runResumeDiagnosis()" id="diagnose-btn" style="gap: 0.5rem; display: flex; align-items: center; font-size: 0.82rem; padding: 0.5rem 1rem; background: rgba(99,102,241,0.1); color: var(--primary); border: 1px solid rgba(99,102,241,0.3);">
+                                                <i class="fas fa-rotate-right"></i> Re-scan
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div id="doctor-loading" style="display: none; text-align: center; padding: 1.5rem; color: var(--text-secondary);">
+                                        <i class="fas fa-circle-notch fa-spin" style="font-size: 1.5rem; color: var(--primary);"></i>
+                                        <p style="margin-top: 0.8rem; font-size: 0.9rem;">Running 20-point resume audit…</p>
+                                    </div>
+
+                                    <div id="doctor-results" style="display: none;">
+                                        <!-- ATS Score + Stats Row -->
+                                        <div style="display: grid; grid-template-columns: auto 1fr auto auto auto; gap: 1.5rem; align-items: center; padding: 1.5rem; background: rgba(255,255,255,0.03); border-radius: 12px; margin-bottom: 1.5rem;">
+                                            <!-- Circular Score -->
+                                            <div style="position: relative; width: 90px; height: 90px;">
+                                                <svg width="90" height="90" style="transform: rotate(-90deg);">
+                                                    <circle cx="45" cy="45" r="38" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="8"/>
+                                                    <circle id="ats-score-ring" cx="45" cy="45" r="38" fill="none" stroke="var(--primary)" stroke-width="8" stroke-linecap="round"
+                                                        stroke-dasharray="239" stroke-dashoffset="239" style="transition: stroke-dashoffset 1.2s ease;"/>
+                                                </svg>
+                                                <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                                                    <span id="ats-score-value" style="font-size: 1.3rem; font-weight: 800; color: var(--primary);">—</span>
+                                                    <span style="font-size: 0.55rem; color: var(--text-secondary);">ATS SCORE</span>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <h3 id="ats-score-label" style="margin-bottom: 0.3rem; font-size: 1rem;">Running diagnosis…</h3>
+                                                <p id="ats-score-sub" style="color: var(--text-secondary); font-size: 0.8rem;"></p>
+                                            </div>
+                                            <div style="text-align: center;">
+                                                <div id="stat-words" style="font-size: 1.2rem; font-weight: 700; color: var(--primary);">—</div>
+                                                <div style="font-size: 0.7rem; color: var(--text-secondary);">Words</div>
+                                            </div>
+                                            <div style="text-align: center;">
+                                                <div id="stat-readability" style="font-size: 1rem; font-weight: 700; color: #4ade80;">—</div>
+                                                <div style="font-size: 0.7rem; color: var(--text-secondary);">Readability</div>
+                                            </div>
+                                            <div style="text-align: center;">
+                                                <div id="stat-issues" style="font-size: 1.2rem; font-weight: 700; color: #f87171;">—</div>
+                                                <div style="font-size: 0.7rem; color: var(--text-secondary);">Issues Found</div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Issue Panels in 2-column grid -->
+                                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                                            <!-- Critical Issues -->
+                                            <div>
+                                                <h4 style="font-size: 0.75rem; letter-spacing: 1px; color: #ef4444; margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.5rem;">
+                                                    <i class="fas fa-exclamation-circle"></i> CRITICAL ISSUES
+                                                    <span id="critical-count" style="background: rgba(239,68,68,0.15); color: #ef4444; padding: 1px 6px; border-radius: 10px; font-size: 0.65rem;">0</span>
+                                                </h4>
+                                                <div id="critical-issues-list" style="display: flex; flex-direction: column; gap: 0.7rem;"></div>
+                                            </div>
+
+                                            <!-- Warnings -->
+                                            <div>
+                                                <h4 style="font-size: 0.75rem; letter-spacing: 1px; color: #facc15; margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.5rem;">
+                                                    <i class="fas fa-exclamation-triangle"></i> WARNINGS
+                                                    <span id="warning-count" style="background: rgba(250,204,21,0.15); color: #facc15; padding: 1px 6px; border-radius: 10px; font-size: 0.65rem;">0</span>
+                                                </h4>
+                                                <div id="warning-issues-list" style="display: flex; flex-direction: column; gap: 0.7rem;"></div>
+                                            </div>
+
+                                            <!-- Suggestions -->
+                                            <div>
+                                                <h4 style="font-size: 0.75rem; letter-spacing: 1px; color: var(--primary); margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.5rem;">
+                                                    <i class="fas fa-lightbulb"></i> IMPROVEMENT TIPS
+                                                    <span id="suggestion-count" style="background: var(--primary-glow); color: var(--primary); padding: 1px 6px; border-radius: 10px; font-size: 0.65rem;">0</span>
+                                                </h4>
+                                                <div id="suggestion-list" style="display: flex; flex-direction: column; gap: 0.7rem;"></div>
+                                            </div>
+
+                                            <!-- Strengths -->
+                                            <div>
+                                                <h4 style="font-size: 0.75rem; letter-spacing: 1px; color: #4ade80; margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.5rem;">
+                                                    <i class="fas fa-trophy"></i> WHAT'S WORKING
+                                                    <span id="strength-count" style="background: rgba(74,222,128,0.1); color: #4ade80; padding: 1px 6px; border-radius: 10px; font-size: 0.65rem;">0</span>
+                                                </h4>
+                                                <div id="strength-list" style="display: flex; flex-direction: column; gap: 0.7rem;"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div id="doctor-placeholder" style="text-align: center; padding: 2.5rem; color: var(--text-secondary);">
+                                        <div style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.15;">⚡</div>
+                                        <h4 style="color: var(--text-secondary); margin-bottom: 0.5rem; font-size: 0.9rem;">Instant Resume Scan</h4>
+                                        <p style="font-size: 0.8rem; max-width: 340px; margin: 0 auto;">Upload and analyze a resume — the AI scanner runs <strong>automatically</strong> and grades your resume across 20 criteria.</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- ════════════════════════════════════════════════════════════════ -->
+
+                            <h2 style="margin-bottom: 2rem;">Recommended Jobs For You</h2>
+                            <div class="grid" id="recommendations-grid">
+                                <!-- Job cards will be injected here -->
+                            </div>
+
+                            <div id="applied-section" style="margin-top: 4rem; display: none;">
+                                <h2 style="margin-bottom: 2rem;">My Applications</h2>
+                                <div class="grid" id="applications-grid">
+                                    <!-- Applied jobs will be injected here -->
+                                </div>
+                            </div>
+
+                            <!-- Additional sections (Roadmap, Learning, Prep) following similar logic -->
+                            <div id="career-roadmap-section" style="margin-top: 4rem; display: none;">
+                                <h2 style="margin-bottom: 2rem;">AI Predicted Career Roadmap</h2>
+                                <div class="glass-card roadmap-container">
+                                    <p id="trajectory-insights" style="color: var(--text-secondary); margin-bottom: 2rem;"></p>
+                                    <div class="roadmap-timeline" id="roadmap-timeline"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div id="loading" style="display: none;">
+                <div class="loading-spinner"></div>
+                <p style="text-align: center;">Analyzing your profile with AI...</p>
+            </div>
+        </main>
+
+
+        <!-- Recruiter HUB (Unified) -->
+        <main id="recruiter-view" class="fade-in" style="display: none;">
+            <div class="recruiter-hub-main">
+                <!-- Hub Sidebar -->
+                <aside class="hub-sidebar">
+                    <div class="glass-card hub-nav" style="margin: 0; padding: 1rem;">
+                        <h3 style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1rem; padding-left: 1rem;">RECRUITER HUB</h3>
+                        <div class="hub-nav-item active" onclick="switchHubSection('jobs')">
+                            <i class="fas fa-briefcase"></i> Active Jobs
+                        </div>
+                        <div class="hub-nav-item" onclick="switchHubSection('insights')">
+                            <i class="fas fa-chart-pie"></i> Talent Insights
+                        </div>
+                        <div class="hub-nav-item" onclick="switchHubSection('pipeline')">
+                            <i class="fas fa-users-cog"></i> Master Pipeline
+                        </div>
+                    </div>
+
+                    <!-- Talent Hub Extra Metrics (Only visible in Insights) -->
+                    <div id="talent-extra-metrics" class="glass-card" style="margin-top: 1.5rem; display: none;">
+                        <div style="margin-bottom: 1.5rem;">
+                            <h4 style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.8rem;">DIVERSITY INDEX</h4>
+                            <div class="diversity-chart" id="diversity-widget"></div>
+                        </div>
+                        <div style="margin-bottom: 1.5rem;">
+                            <h4 style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.8rem;">MARKET DIFFICULTY</h4>
+                            <div id="market-difficulty-label" style="font-size: 1.2rem; font-weight: bold; color: var(--primary);">High</div>
+                            <div class="market-meter"><div id="market-fill" class="market-fill difficulty-high" style="width: 75%;"></div></div>
+                            <p id="time-to-fill" style="font-size: 0.7rem; color: var(--text-secondary);">Avg Time to Fill: 45 days</p>
+                        </div>
+                        <div>
+                            <h4 style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.8rem;">TOP COMPETITORS</h4>
+                            <div id="top-competitors-list" style="display: flex; flex-wrap: wrap; gap: 0.4rem;"></div>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Hub Content -->
+                <div class="hub-content">
+                    <!-- Section: Jobs -->
+                    <div id="hub-jobs-section" class="hub-pane fade-in">
+                        <div class="glass-card" style="margin: 0;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                                <div>
+                                    <h2>Active Job Postings</h2>
+                                    <p style="color: var(--text-secondary);">Manage listings and monitor applicant health.</p>
+                                </div>
+                                <button class="btn btn-primary" onclick="toggleJobForm()">Post New Job</button>
+                            </div>
+                            
+                            <div id="job-form" style="display: none; margin-bottom: 3rem; border-bottom: 1px solid var(--glass-border); padding-bottom: 2rem;" class="fade-in">
+                                <h3>Create New Job Posting</h3>
+                                <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem;">
+                                    <input type="text" id="job-title" placeholder="Job Title" class="form-input">
+                                    <input type="text" id="job-company" placeholder="Company Name" class="form-input">
+                                    <input type="text" id="job-skills" placeholder="Skills (comma separated)" class="form-input" style="grid-column: span 2;">
+                                    <textarea id="job-description" placeholder="Full Job Description" class="form-input" style="grid-column: span 2; height: 120px;"></textarea>
+                                </div>
+                                <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                                    <button class="btn btn-primary" onclick="submitJob()">Publish Job</button>
+                                    <button class="btn" onclick="toggleJobForm()">Cancel</button>
+                                </div>
+                            </div>
+
+                            <div class="grid" id="job-postings"></div>
+                        </div>
+                    </div>
+
+                    <!-- Section: Insights (Talent Discovery) -->
+                    <div id="hub-insights-section" class="hub-pane fade-in" style="display: none;">
+                        <!-- Header + search -->
+                        <div class="glass-card" style="margin: 0 0 1.5rem 0; padding: 1.5rem 2rem;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <h2 style="margin-bottom: 0.3rem;"><i class="fas fa-globe-americas" style="color: var(--primary);"></i> Global Talent Discovery</h2>
+                                    <p style="color: var(--text-secondary); font-size: 0.85rem;">Regional density, migration flows, skill demand &amp; salary intelligence.</p>
+                                </div>
+                                <div style="display: flex; gap: 1rem; align-items: center;">
+                                    <div class="search-box" style="margin: 0; width: 240px;">
+                                        <i class="fas fa-search"></i>
+                                        <input type="text" id="talent-skill-search" placeholder="Search skill..." onkeyup="if(event.key==='Enter') updateTalentHeatmap(this.value)">
+                                    </div>
+                                    <select id="talent-city-select" class="form-input" style="width:160px; padding: 0.6rem 1rem; font-size: 0.85rem;" onchange="loadTalentAnalytics()">
+                                        <option value="Bengaluru">📍 Bengaluru</option>
+                                        <option value="Hyderabad">📍 Hyderabad</option>
+                                        <option value="Pune">📍 Pune</option>
+                                        <option value="San Francisco">📍 San Francisco</option>
+                                        <option value="Berlin">📍 Berlin</option>
+                                        <option value="London">📍 London</option>
+                                        <option value="Singapore">📍 Singapore</option>
+                                        <option value="Bangkok">📍 Bangkok</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- KPI Row -->
+                        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.5rem;">
+                            <div class="glass-card" style="margin: 0; padding: 1.2rem; text-align: center; background: rgba(99,102,241,0.06);">
+                                <h3 id="top-region-name" style="margin-bottom: 0.2rem; color: var(--primary); font-size: 1.1rem;">Bengaluru</h3>
+                                <p style="font-size: 0.75rem; color: var(--text-secondary);">Highest Concentration</p>
+                            </div>
+                            <div class="glass-card" style="margin: 0; padding: 1.2rem; text-align: center; background: rgba(99,102,241,0.06);">
+                                <h3 id="talent-count-stat" style="margin-bottom: 0.2rem; color: var(--primary); font-size: 1.1rem;">14.2k</h3>
+                                <p style="font-size: 0.75rem; color: var(--text-secondary);">Pros Available</p>
+                            </div>
+                            <div class="glass-card" style="margin: 0; padding: 1.2rem; text-align: center; background: rgba(99,102,241,0.06);">
+                                <h3 id="growth-rate-stat" style="margin-bottom: 0.2rem; color: #4ade80; font-size: 1.1rem;">+8.4%</h3>
+                                <p style="font-size: 0.75rem; color: var(--text-secondary);">Talent Growth QoQ</p>
+                            </div>
+                            <div class="glass-card" style="margin: 0; padding: 1.2rem; text-align: center; background: rgba(99,102,241,0.06);">
+                                <h3 id="skill-demand-badge" style="margin-bottom: 0.2rem; color: #facc15; font-size: 1.1rem;">+18%</h3>
+                                <p style="font-size: 0.75rem; color: var(--text-secondary);">Skill Demand MoM</p>
+                            </div>
+                        </div>
+
+                        <!-- Map -->
+                        <div id="talent-heatmap" style="height: 420px; border-radius: 12px; border: 1px solid var(--glass-border); position: relative; overflow: hidden; z-index: 1; margin-bottom: 1.5rem;">
+                            <div id="map-loading" style="position: absolute; top:0;left:0;width:100%;height:100%;background:rgba(10,10,18,0.9);display:flex;align-items:center;justify-content:center;z-index:1000;">
+                                <div style="text-align:center;"><i class="fas fa-satellite-dish fa-spin" style="font-size:2.5rem;color:var(--primary);"></i><p style="margin-top:1rem;color:var(--text-secondary);font-size:0.9rem;">Syncing global talent data...</p></div>
+                            </div>
+                        </div>
+
+                        <!-- Row 1: Skill Trends + Salary Benchmarks -->
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+                            <!-- Skill Demand Trends -->
+                            <div class="glass-card" style="margin: 0; padding: 1.5rem;">
+                                <h3 style="font-size: 0.9rem; margin-bottom: 1rem;"><i class="fas fa-fire" style="color: #fb923c;"></i> Hot Skill Demand Trends <span id="skill-trend-badge" style="font-size: 0.6rem; background: rgba(251,146,60,0.15); color:#fb923c; padding: 2px 8px; border-radius: 20px; margin-left: 0.5rem;">Live</span></h3>
+                                <div id="skill-trends-list" style="display: flex; flex-direction: column; gap: 0.6rem;"></div>
+                            </div>
+
+                            <!-- Salary Benchmarks -->
+                            <div class="glass-card" style="margin: 0; padding: 1.5rem;">
+                                <h3 style="font-size: 0.9rem; margin-bottom: 0.5rem;"><i class="fas fa-coins" style="color: #facc15;"></i> Salary Benchmarks <span id="salary-city-label" style="color: var(--primary); font-size: 0.8rem;">— Bengaluru</span></h3>
+                                <p id="salary-unit-note" style="font-size: 0.7rem; color: var(--text-secondary); margin-bottom: 1rem;">Values in ₹ LPA</p>
+                                <div id="salary-benchmark-table" style="display: flex; flex-direction: column; gap: 0.7rem;"></div>
+                            </div>
+                        </div>
+
+                        <!-- Row 2: Remote Profile + Pipeline Health -->
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+                            <!-- Remote vs On-site -->
+                            <div class="glass-card" style="margin: 0; padding: 1.5rem;">
+                                <h3 style="font-size: 0.9rem; margin-bottom: 1rem;"><i class="fas fa-home" style="color: var(--secondary);"></i> Work Mode Preferences <span id="remote-trend-badge" style="font-size: 0.7rem; color: var(--text-secondary); margin-left: 0.5rem;"></span></h3>
+                                <div id="remote-profile-chart" style="display: flex; flex-direction: column; gap: 0.8rem;"></div>
+                            </div>
+                            <!-- Pipeline Health Score -->
+                            <div class="glass-card" style="margin: 0; padding: 1.5rem;">
+                                <h3 style="font-size: 0.9rem; margin-bottom: 1rem;"><i class="fas fa-heartbeat" style="color: #4ade80;"></i> Talent Pipeline Health</h3>
+                                <div style="display: flex; align-items: center; gap: 1.5rem; margin-bottom: 1rem;">
+                                    <div style="width: 80px; height: 80px; border-radius: 50%; background: conic-gradient(var(--primary) 0% calc(var(--score, 85) * 1%), rgba(255,255,255,0.05) 0%); display: flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative;">
+                                        <div style="width: 60px; height: 60px; border-radius: 50%; background: var(--background); display: flex; align-items: center; justify-content: center; flex-direction: column;">
+                                            <span id="pipeline-score" style="font-size: 1.2rem; font-weight: bold; color: var(--primary);">91</span>
+                                            <span id="pipeline-grade" style="font-size: 0.6rem; color: var(--text-secondary);">A+</span>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <p style="font-size: 0.8rem; margin-bottom: 0.4rem;"><span style="color:var(--text-secondary);">Supply:</span> <span id="ph-supply" style="font-weight:600;">High</span></p>
+                                        <p style="font-size: 0.8rem; margin-bottom: 0.4rem;"><span style="color:var(--text-secondary);">Growth:</span> <span id="ph-growth" style="font-weight:600; color:#4ade80;">+18%</span></p>
+                                        <p style="font-size: 0.8rem;"><span style="color:var(--text-secondary);">Quality:</span> <span id="ph-quality" style="font-weight:600;">Excellent</span></p>
+                                    </div>
+                                </div>
+                                <h4 style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.5rem;">ALL CITIES HEALTH SCORE</h4>
+                                <div id="all-cities-health" style="display: flex; flex-direction: column; gap: 0.4rem;"></div>
+                            </div>
+                        </div>
+
+                        <!-- Row 3: City Compare + Migration Summary -->
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                            <!-- City Comparison -->
+                            <div class="glass-card" style="margin: 0; padding: 1.5rem;">
+                                <h3 style="font-size: 0.9rem; margin-bottom: 1rem;"><i class="fas fa-balance-scale" style="color: var(--primary);"></i> City Comparison Matrix</h3>
+                                <div id="city-comparison-table" style="overflow-x: auto;">
+                                    <table style="width: 100%; font-size: 0.75rem; border-collapse: collapse;">
+                                        <thead>
+                                            <tr style="color: var(--text-secondary); border-bottom: 1px solid var(--glass-border);">
+                                                <th style="text-align:left; padding: 0.5rem 0.3rem;">City</th>
+                                                <th style="text-align:center; padding: 0.5rem 0.3rem;">Score</th>
+                                                <th style="text-align:center; padding: 0.5rem 0.3rem;">Supply</th>
+                                                <th style="text-align:center; padding: 0.5rem 0.3rem;">Growth</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="city-compare-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <!-- Migration Summary -->
+                            <div class="glass-card" style="margin: 0; padding: 1.5rem;">
+                                <h3 style="font-size: 0.9rem; margin-bottom: 1rem;"><i class="fas fa-route" style="color: #a855f7;"></i> Active Migration Flows</h3>
+                                <div id="migration-summary-list" style="display: flex; flex-direction: column; gap: 0.8rem;"></div>
+                                <div style="margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--glass-border);">
+                                    <p style="font-size: 0.75rem; color: var(--text-secondary);">Migration data sourced from aggregated job change signals across 12M+ profiles.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ranking View (Appears on selecting job) -->
+                    <div id="ranking-results" style="display: none; margin-top: 0;" class="fade-in">
+                        <div class="glass-card" style="margin: 0;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                                <h2 id="ranking-title">Top Candidates</h2>
+                                <button class="btn" style="background: rgba(34, 197, 94, 0.1); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.2);" id="export-btn">
+                                    <i class="fas fa-file-export"></i> Export CSV
+                                </button>
+                            </div>
+                            <div id="rankings-list"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Modals -->
+        <div id="video-report-modal" class="modal">
+            <div class="glass-card modal-content" style="max-width: 800px; padding: 2.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 2rem;">
+                    <div>
+                        <h2 style="margin: 0; color: var(--primary);"><i class="fas fa-brain"></i> AI Multi-modal Interview Report</h2>
+                        <p style="color: var(--text-secondary); font-size: 0.9rem;">Deep analysis of candidate verbal and non-verbal cues.</p>
+                    </div>
+                    <span class="close" onclick="document.getElementById('video-report-modal').style.display='none'">&times;</span>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 320px 1fr; gap: 2rem;">
+                    <div class="video-placeholder" style="background: #000; border-radius: 12px; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; position: relative;">
+                        <i class="fas fa-play-circle fa-3x" style="color: rgba(255,255,255,0.2);"></i>
+                        <div style="position: absolute; bottom: 1rem; left: 1rem; font-size: 0.7rem; color: rgba(255,255,255,0.5);">Source: Candidate Introduction</div>
+                    </div>
+                    <div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                            <div class="glass-card" style="margin: 0; padding: 1rem; text-align: center; border-color: var(--primary-glow);">
+                                <h2 id="v-conf-score" style="color: var(--primary); margin: 0;">0%</h2>
+                                <p style="font-size: 0.7rem; color: var(--text-secondary);">Communication Score</p>
+                            </div>
+                            <div class="glass-card" style="margin: 0; padding: 1rem; text-align: center; border-color: var(--secondary);">
+                                <h2 id="v-sentiment-label" style="color: var(--secondary); margin: 0; font-size: 1rem;">Neutral</h2>
+                                <p style="font-size: 0.7rem; color: var(--text-secondary);">Sentiment Bias</p>
+                            </div>
+                        </div>
+                        <div style="margin-top: 1.5rem;">
+                            <h4 style="font-size: 0.8rem; margin-bottom: 0.5rem; color: var(--text-secondary);">Transcription Snippet</h4>
+                            <p id="v-transcript" style="font-size: 0.85rem; font-style: italic; background: rgba(255,255,255,0.03); padding: 0.8rem; border-radius: 8px; border-left: 3px solid var(--primary);"></p>
+                        </div>
+                        <div style="margin-top: 1.5rem;">
+                            <h4 style="font-size: 0.8rem; margin-bottom: 0.5rem; color: var(--text-secondary);">Emotion Distribution</h4>
+                            <div id="v-emotions" style="display: flex; gap: 0.5rem; flex-wrap: wrap;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="help-modal" class="modal">
+            <div class="glass-card modal-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h2>How to Use CareerQuest AI</h2>
+                    <span class="close" onclick="document.getElementById('help-modal').style.display='none'">&times;</span>
+                </div>
+                <div class="help-content">
+                    <div class="help-step">
+                        <h3>1. Upload Your Resume</h3>
+                        <p>Drop your resume in the upload zone. Our AI extracts your skills automatically.</p>
+                    </div>
+                    <div class="help-step">
+                        <h3>2. AI Video Introduction</h3>
+                        <p>Record a short video to showcase your personality. Recruiters use this for objective evaluation.</p>
+                    </div>
+                    <div class="help-step">
+                        <h3>3. Track Applications</h3>
+                        <p>See your match percentage and current hiring stage in real-time.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="schedule-modal" class="modal">
+            <div class="glass-card modal-content" style="max-width: 400px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h2>Schedule Interview</h2>
+                    <span class="close" onclick="closeScheduleModal()">&times;</span>
+                </div>
+                <div id="schedule-form" style="display: flex; flex-direction: column; gap: 1rem;">
+                    <p style="margin-bottom: 0.5rem; color: var(--text-secondary);">Setting up interview for <span id="schedule-name" style="color: var(--primary); font-weight: 600;"></span></p>
+                    <input type="date" id="interview-date" class="form-input">
+                    <input type="time" id="interview-time" class="form-input">
+                    <select id="interview-type" class="form-input" style="background: rgba(255,255,255,0.05); color: white;">
+                        <option value="Technical Round">Technical Round</option>
+                        <option value="System Design">System Design</option>
+                        <option value="HR Discussion">HR Discussion</option>
+                    </select>
+                    <button class="btn btn-primary" style="width: 100%; margin-top: 1rem;" onclick="confirmSchedule()">Confirm Schedule</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="assessment-modal" class="modal">
+            <div class="glass-card modal-content" style="max-width: 500px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h2>Technical Assessment</h2>
+                    <span class="close" onclick="document.getElementById('assessment-modal').style.display='none'">&times;</span>
+                </div>
+                <div id="assessment-questions">
+                    <div style="margin-bottom: 1.5rem;">
+                        <p>1. What is the complexity of searching in a balanced BST?</p>
+                        <select class="form-input" id="q1"><option>O(n)</option><option>O(log n)</option></select>
+                    </div>
+                    <div style="margin-bottom: 1.5rem;">
+                        <p>2. Which protocol is secure?</p>
+                        <select class="form-input" id="q2"><option>HTTP</option><option>HTTPS</option></select>
+                    </div>
+                </div>
+                <button class="btn btn-primary" style="width: 100%; margin-top: 1rem;" onclick="submitAssessment()">Submit Answers</button>
+            </div>
+        </div>
+
+        <div id="feedback-modal" class="modal">
+            <div class="glass-card modal-content" style="max-width: 500px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h2>Submit Interviewer Feedback</h2>
+                    <span class="close" onclick="document.getElementById('feedback-modal').style.display='none'">&times;</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 1.2rem;">
+                    <input type="text" id="f-interviewer" placeholder="Your Name" class="form-input">
+                    <div>
+                        <label style="font-size: 0.7rem; color: var(--text-secondary);">Technical Depth (1-5)</label>
+                        <input type="range" id="f-tech" min="1" max="5" value="3" style="width: 100%;">
+                    </div>
+                    <div>
+                        <label style="font-size: 0.7rem; color: var(--text-secondary);">Culture Alignment (1-5)</label>
+                        <input type="range" id="f-culture" min="1" max="5" value="3" style="width: 100%;">
+                    </div>
+                    <div>
+                        <label style="font-size: 0.7rem; color: var(--text-secondary);">Communication (1-5)</label>
+                        <input type="range" id="f-comm" min="1" max="5" value="3" style="width: 100%;">
+                    </div>
+                    <textarea id="f-comments" placeholder="Detailed observations (e.g. 'Strong Python skills', 'Team player')" class="form-input" style="height: 100px;"></textarea>
+                    <button class="btn btn-primary" style="width: 100%;" onclick="submitInterviewerFeedback()">Post Evaluation</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="decision-modal" class="modal">
+            <div class="glass-card modal-content" style="max-width: 700px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <div>
+                        <h2 style="margin: 0; color: var(--secondary);"><i class="fas fa-balance-scale"></i> AI Hiring Decision Support</h2>
+                        <p style="color: var(--text-secondary); font-size: 0.8rem;">Synthesized insights from all interviewers.</p>
+                    </div>
+                    <span class="close" onclick="document.getElementById('decision-modal').style.display='none'">&times;</span>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 200px 1fr; gap: 2rem;">
+                    <div style="text-align: center;">
+                        <div class="glass-card" style="padding: 2rem; border-color: var(--secondary); margin-bottom: 1rem;">
+                            <h1 id="d-consensus-score" style="font-size: 3rem; margin: 0; color: var(--secondary);">0%</h1>
+                            <p style="font-size: 0.7rem; color: var(--text-secondary);">Consensus Score</p>
+                        </div>
+                        <div id="d-recommendation-badge"></div>
+                    </div>
+                    <div>
+                        <div style="margin-bottom: 1.5rem;">
+                            <h4 style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.5rem;">AI Executive Summary</h4>
+                            <p id="d-summary" style="font-size: 0.9rem; line-height: 1.5; background: rgba(255,255,255,0.03); padding: 1rem; border-radius: 8px;"></p>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                            <div class="glass-card" style="margin: 0; padding: 1rem; border-color: #4ade80;">
+                                <h4 style="font-size: 0.7rem; color: #4ade80; margin-bottom: 0.5rem;"><i class="fas fa-check-circle"></i> Consensus Points</h4>
+                                <ul id="d-consensus-list" style="font-size: 0.75rem; padding-left: 1rem; color: var(--text-secondary);"></ul>
+                            </div>
+                            <div class="glass-card" style="margin: 0; padding: 1rem; border-color: #f87171;">
+                                <h4 style="font-size: 0.7rem; color: #f87171; margin-bottom: 0.5rem;"><i class="fas fa-exclamation-triangle"></i> Conflicts/Watch-outs</h4>
+                                <ul id="d-conflicts-list" style="font-size: 0.75rem; padding-left: 1rem; color: var(--text-secondary);"></ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
