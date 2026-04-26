@@ -7,16 +7,12 @@ import io
 import re
 import random
 from datetime import datetime
-from nlp_engine import extract_text_from_file, clean_text, extract_skills, calculate_similarity, analyze_skill_gap
+from nlp_engine import extract_text_from_bytes, clean_text, extract_skills, calculate_similarity, analyze_skill_gap
 
 app = Flask(__name__)
 CORS(app)
 
-UPLOAD_FOLDER = 'uploads'
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
-
-if not os.path.exists(UPLOAD_FOLDER):
-    os.makedirs(UPLOAD_FOLDER)
+# No disk folder needed — files are processed in-memory for Vercel serverless compatibility
 
 # Mock Job Database
 jobs = [
@@ -470,72 +466,72 @@ def upload_resume():
         return jsonify({"error": "No selected file"}), 400
     
     try:
-        if file:
-            filename = str(uuid.uuid4()) + "_" + file.filename
-            filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
-            file.save(filepath)
+        # Read file bytes directly into memory — no disk writes (required for Vercel serverless)
+        file_bytes = file.read()
+        if not file_bytes:
+            return jsonify({"error": "Uploaded file is empty"}), 400
+
+        # Parse Resume from memory
+        text = extract_text_from_bytes(file_bytes, file.filename)
+        if not text:
+            return jsonify({"error": "Failed to extract text from resume. Ensure it's a valid PDF or TXT file."}), 400
             
-            # Parse Resume
-            text = extract_text_from_file(filepath)
-            if not text:
-                return jsonify({"error": "Failed to extract text from resume. Ensure it's a valid PDF or TXT file."}), 400
-                
-            cleaned_text = clean_text(text)
-            skills = extract_skills(cleaned_text)
+        cleaned_text = clean_text(text)
+        skills = extract_skills(cleaned_text)
+        
+        candidate_id = request.form.get('candidate_id')
+        if not candidate_id:
+            candidate_id = str(uuid.uuid4())
             
-            candidate_id = request.form.get('candidate_id')
-            if not candidate_id:
-                candidate_id = str(uuid.uuid4())
-                
-            if candidate_id not in candidates:
-                candidates[candidate_id] = {
-                    "id": candidate_id,
-                    "name": request.form.get('name', 'Anonymous'),
-                    "resumes": []
-                }
-            
-            # Anonymize resume for blind screening
-            anonymized_text = anonymize_text(cleaned_text, candidates[candidate_id]['name'])
-            
-            resume_entry = {
-                "id": str(uuid.uuid4()),
-                "skills": skills,
-                "text": cleaned_text,
-                "anonymized_text": anonymized_text,
-                "filename": file.filename,
-                "timestamp": str(uuid.uuid4())[:8]
+        if candidate_id not in candidates:
+            candidates[candidate_id] = {
+                "id": candidate_id,
+                "name": request.form.get('name', 'Anonymous'),
+                "resumes": []
             }
-            candidates[candidate_id]["resumes"].append(resume_entry)
+        
+        # Anonymize resume for blind screening
+        anonymized_text = anonymize_text(cleaned_text, candidates[candidate_id]['name'])
+        
+        resume_entry = {
+            "id": str(uuid.uuid4()),
+            "skills": skills,
+            "text": cleaned_text,
+            "anonymized_text": anonymized_text,
+            "filename": file.filename,
+            "timestamp": str(uuid.uuid4())[:8]
+        }
+        candidates[candidate_id]["resumes"].append(resume_entry)
+        
+        # Get recommendations using the LATEST resume
+        recommendations = []
+        for job in jobs:
+            similarity = calculate_similarity(cleaned_text, job['description'])
+            gap = analyze_skill_gap(skills, job['skills'])
+            culture_score, trait, sentiment = calculate_culture_fit(skills, job['company'])
+            salary = predict_salary(job['title'], skills)
             
-            # Get recommendations using the LATEST resume
-            recommendations = []
-            for job in jobs:
-                similarity = calculate_similarity(cleaned_text, job['description'])
-                gap = analyze_skill_gap(skills, job['skills'])
-                culture_score, trait, sentiment = calculate_culture_fit(skills, job['company'])
-                salary = predict_salary(job['title'], skills)
-                
-                recommendations.append({
-                    "job_id": job['id'],
-                    "title": job['title'],
-                    "company": job['company'],
-                    "score": round(similarity * 100, 2),
-                    "gap": gap,
-                    "culture_score": culture_score,
-                    "culture_trait": trait,
-                    "glassdoor_sentiment": sentiment,
-                    "salary_range": salary['range'],
-                    "salary_trend": salary['trend']
-                })
-            
-            # Sort by score
-            recommendations = sorted(recommendations, key=lambda x: x['score'], reverse=True)
-            
-            return jsonify({
-                "candidate_id": candidate_id,
-                "resumes": candidates[candidate_id]["resumes"],
-                "recommendations": recommendations
+            recommendations.append({
+                "job_id": job['id'],
+                "title": job['title'],
+                "company": job['company'],
+                "score": round(similarity * 100, 2),
+                "gap": gap,
+                "culture_score": culture_score,
+                "culture_trait": trait,
+                "glassdoor_sentiment": sentiment,
+                "salary_range": salary['range'],
+                "salary_trend": salary['trend']
             })
+        
+        # Sort by score
+        recommendations = sorted(recommendations, key=lambda x: x['score'], reverse=True)
+        
+        return jsonify({
+            "candidate_id": candidate_id,
+            "resumes": candidates[candidate_id]["resumes"],
+            "recommendations": recommendations
+        })
     except Exception as e:
         app.logger.error(f"Upload Error: {str(e)}")
         return jsonify({"error": "Internal server error during processing", "details": str(e)}), 500
