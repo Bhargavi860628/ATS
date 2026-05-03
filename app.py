@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify, render_template
+from flask import Flask, request, jsonify, render_template, session, redirect, url_for
 from flask_cors import CORS
 import os
 import uuid
@@ -8,9 +8,14 @@ import re
 import random
 from datetime import datetime
 from nlp_engine import extract_text_from_bytes, clean_text, extract_skills, calculate_similarity, analyze_skill_gap
+from hr_api import hr_bp
 
 app = Flask(__name__)
+app.secret_key = 'career_quest_secret_key_2024' # Change this in production
 CORS(app)
+
+# Register HR Interview Blueprint
+app.register_blueprint(hr_bp)
 
 # No disk folder needed — files are processed in-memory for Vercel serverless compatibility
 
@@ -289,7 +294,41 @@ def diagnose_resume_endpoint():
 
 @app.route('/')
 def index():
-    return render_template('index.html')
+    return render_template('portal_hub.html')
+
+@app.route('/candidate')
+def candidate_portal():
+    return render_template('index.html', default_view='candidate')
+
+@app.route('/recruiter')
+def recruiter_portal():
+    return render_template('index.html', default_view='recruiter')
+
+@app.route('/hr-interviews')
+def hr_interviews_page():
+    if not session.get('hr_logged_in'):
+        return redirect(url_for('hr_login_page'))
+    return render_template('hr_interviews.html')
+
+@app.route('/hr-login', methods=['GET', 'POST'])
+def hr_login_page():
+    if request.method == 'POST':
+        email = request.form.get('email')
+        password = request.form.get('password')
+        
+        # Hardcoded credentials as requested for the separate page
+        if email == 'hr@careerquest.ai' and password == 'password123':
+            session['hr_logged_in'] = True
+            return redirect(url_for('hr_interviews_page'))
+        else:
+            return render_template('hr_login.html', error="Invalid email or password")
+            
+    return render_template('hr_login.html')
+
+@app.route('/hr-logout')
+def hr_logout():
+    session.pop('hr_logged_in', None)
+    return redirect(url_for('hr_login_page'))
 
 @app.route('/api/jobs', methods=['GET', 'POST'])
 def handle_jobs():
@@ -537,11 +576,12 @@ def upload_resume():
         return jsonify({"error": "Internal server error during processing", "details": str(e)}), 500
 @app.route('/api/rank/<int:job_id>', methods=['GET'])
 def rank_candidates(job_id):
+    from hr_interviews import hr_scheduler
     job = next((j for j in jobs if j['id'] == job_id), None)
     if not job:
         return jsonify({"error": "Job not found"}), 404
     
-    # Filter candidates who actually applied for this job
+    # Only show candidates who have actually applied for this specific job
     job_applications = [a for a in applications if a['job_id'] == job_id]
     
     rankings = []
@@ -554,11 +594,13 @@ def rank_candidates(job_id):
         latest_resume = cand["resumes"][-1]
         similarity = calculate_similarity(latest_resume['text'], job['description'])
         
-        # Check if interview scheduled
-        is_scheduled = any(i['candidate_id'] == c_id and i['job_id'] == job_id for i in interviews)
+        # Check if HR interview scheduled
+        hr_interviews = hr_scheduler.get_hr_interviews(candidate_id=c_id, job_id=job_id)
+        is_scheduled = any(i['status'] == 'Scheduled' for i in hr_interviews)
+        
+        curr_status = app_record.get('status', 'AI Screening')
         
         stages = ["Screening", "Assessment", "Interviews", "Offer", "Hired"]
-        curr_status = app_record.get('status', 'AI Screening')
         stage_index = next((i for i, s in enumerate(stages) if s.lower() in curr_status.lower()), 0)
 
         rankings.append({
@@ -611,13 +653,17 @@ def submit_assessment():
 
 @app.route('/api/user/applications/<candidate_id>', methods=['GET'])
 def fetch_user_applications(candidate_id):
+    from hr_interviews import hr_scheduler
     user_apps = [a for a in applications if a['candidate_id'] == candidate_id]
     
     results = []
     for app_record in user_apps:
         job = next((j for j in jobs if j['id'] == app_record['job_id']), None)
         if job:
-            interview = next((i for i in interviews if i['candidate_id'] == candidate_id and i['job_id'] == job['id']), None)
+            # Check for HR interviews
+            hr_interviews = hr_scheduler.get_hr_interviews(candidate_id=candidate_id, job_id=job['id'])
+            interview = next((i for i in hr_interviews if i['status'] == 'Scheduled'), None)
+            
             stages = ["Screening", "Assessment", "Interviews", "Offer", "Hired"]
             curr_status = app_record.get('status', 'AI Screening')
             

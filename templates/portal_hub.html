@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Hub | CareerQuest AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .hub-hero {
+            text-align: center;
+            padding: 5rem 0 3rem;
+        }
+
+        .hub-hero h1 {
+            font-size: 3.5rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(to right, #6366f1, #22d3ee, #a855f7);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .portal-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .portal-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 3rem 2rem;
+            text-align: center;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .portal-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--primary);
+            box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.6);
+        }
+
+        .portal-card i {
+            font-size: 3.5rem;
+            margin-bottom: 2rem;
+            transition: all 0.4s ease;
+        }
+
+        .portal-card.candidate i {
+            color: #6366f1;
+        }
+
+        .portal-card.recruiter i {
+            color: #22d3ee;
+        }
+
+        .portal-card.hr i {
+            color: #a855f7;
+        }
+
+        .portal-card:hover i {
+            transform: scale(1.1);
+        }
+
+        .portal-card h2 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .portal-card p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .portal-card .btn {
+            margin-top: 2rem;
+            width: 100%;
+        }
+
+        .badge {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .badge-secure {
+            background: rgba(168, 85, 247, 0.2);
+            color: #a855f7;
+            border: 1px solid rgba(168, 85, 247, 0.3);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">CareerQuest AI</div>
+            <div style="color: var(--text-secondary); font-size: 0.9rem;">Unified Intelligence System</div>
+        </header>
+
+        <main class="hub-hero">
+            <h1>Select Your Portal</h1>
+            <p style="color: var(--text-secondary); max-width: 600px; margin: 0 auto;">Welcome to the CareerQuest AI
+                ecosystem. Choose the specialized dashboard to begin your journey.</p>
+
+            <div class="portal-grid">
+                <!-- Candidate Portal -->
+                <a href="/candidate" class="portal-card candidate">
+                    <i class="fas fa-user-tie"></i>
+                    <h2>Candidate Portal</h2>
+                    <p>Analyze your resume, discover AI-matched jobs, and track your applications and career roadmap.
+                    </p>
+                    <div class="btn btn-primary">Open Portal</div>
+                </a>
+
+                <!-- Recruiter Portal -->
+                <a href="/recruiter" class="portal-card recruiter">
+                    <i class="fas fa-building"></i>
+                    <h2>Recruiter Hub</h2>
+                    <p>Manage job postings, gain talent insights with heatmaps, and rank candidates using AI scoring.
+                    </p>
+                    <div class="btn btn-primary">Enter Hub</div>
+                </a>
+
+                <!-- HR Portal -->
+                <a href="/hr-interviews" class="portal-card hr">
+                    <div class="badge badge-secure"><i class="fas fa-lock"></i> Secure</div>
+                    <i class="fas fa-calendar-check"></i>
+                    <h2>HR Interview Portal</h2>
+                    <p>Schedule interviews, provide detailed feedback, and use AI consensus for hiring decisions.</p>
+                    <div class="btn btn-primary">Launch Portal</div>
+                </a>
+            </div>
+        </main>
+
+        <footer
+            style="margin-top: 5rem; text-align: center; color: var(--text-secondary); font-size: 0.85rem; border-top: 1px solid var(--glass-border); padding-top: 2rem;">
+            &copy; 2024 CareerQuest AI Platform. All systems operational.
+        </footer>
+    </div>
+</body>
+
+</html>

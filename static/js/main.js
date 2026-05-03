@@ -3,7 +3,7 @@ let currentCandidateId = null;
 function showDashboard(sectionId) {
     // Hide all sections first
     document.querySelectorAll('.dashboard-section').forEach(s => s.style.display = 'none');
-    
+
     // Show target section
     const target = document.getElementById(sectionId);
     if (target) {
@@ -63,7 +63,7 @@ async function processResume() {
 
     const formData = new FormData();
     formData.append('resume', file);
-    formData.append('name', 'Ajay YV'); // Default name for demo
+    formData.append('name', 'Bhargavi '); // Default name for demo
     if (currentCandidateId) {
         formData.append('candidate_id', currentCandidateId);
     }
@@ -133,9 +133,9 @@ function renderResults(data) {
         data.recommendations.forEach(rec => {
             const card = document.createElement('div');
             card.className = 'glass-card job-card fade-in';
-            
+
             const scoreClass = rec.score > 70 ? 'match-high' : (rec.score > 40 ? 'match-mid' : 'match-low');
-            
+
             card.innerHTML = `
                 <div class="match-badge ${scoreClass}">${rec.score}% AI Match</div>
                 <div class="salary-badge">
@@ -180,16 +180,16 @@ async function updateMarketInsights(data) {
     const salaryStat = document.getElementById('avg-salary-stat');
     const trendLabel = document.getElementById('salary-trend-label');
     const hotSkillStat = document.getElementById('hot-skill-stat');
-    
+
     if (!section) return;
     section.style.display = 'block';
-    
+
     // Calculate average from recommendations
     if (data.recommendations.length > 0) {
         let total = 0;
         let count = 0;
         let trendUp = false;
-        
+
         data.recommendations.forEach(r => {
             // Parse LPA (e.g., ₹18.5L - ₹20.2L)
             const valStr = r.salary_range.split('-')[1] || "₹10.0L";
@@ -198,11 +198,11 @@ async function updateMarketInsights(data) {
             count++;
             if (r.salary_trend === 'up') trendUp = true;
         });
-        
+
         const avg = (total / count).toFixed(1);
         salaryStat.textContent = `₹${avg}L`;
         trendLabel.style.display = trendUp ? 'block' : 'none';
-        
+
         // Find hot skill (from latest resume)
         const latest = data.resumes[data.resumes.length - 1];
         const hotSkills = ["prompt engineering", "aws", "kubernetes", "python", "ai", "machine learning"];
@@ -236,7 +236,7 @@ async function runResumeDiagnosis() {
         renderDiagnosis(d);
         loading.style.display = 'none';
         results.style.display = 'block';
-    } catch(e) {
+    } catch (e) {
         console.error(e);
         alert('Diagnosis failed. Make sure a resume is uploaded.');
     } finally {
@@ -255,7 +255,7 @@ function renderDiagnosis(d) {
     const circumference = 239;
     const offset = circumference - (d.ats_score / 100) * circumference;
     const scoreColor = d.ats_score >= 75 ? '#4ade80' : (d.ats_score >= 50 ? '#facc15' : '#ef4444');
-    
+
     setTimeout(() => { ring.style.strokeDashoffset = offset; ring.style.stroke = scoreColor; }, 100);
     scoreVal.textContent = d.ats_score;
     scoreVal.style.color = scoreColor;
@@ -269,7 +269,7 @@ function renderDiagnosis(d) {
     const lastRun = document.getElementById('analyzer-last-run');
     if (lastRun) {
         const now = new Date();
-        lastRun.textContent = `Last scan: ${now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`;
+        lastRun.textContent = `Last scan: ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
     }
 
     // Stats
@@ -281,12 +281,12 @@ function renderDiagnosis(d) {
 
     // Before/after examples per issue type
     const BEFORE_AFTER = {
-        weak_verbs:      { before: '"Was responsible for building the API."', after: '"Engineered a REST API that reduced latency by 35%."' },
-        no_metrics:      { before: '"Managed the team and worked on projects."', after: '"Led a team of 6 and delivered 4 projects on time."' },
-        filler_phrases:  { before: '"Self-starter and team player who is results-oriented."', after: 'Remove — replace with a specific accomplishment.' },
-        no_summary:      { before: '(no summary section)', after: '"Senior Python engineer with 5yr in cloud-native SaaS. Reduced infra cost 40% at XYZ Corp."' },
-        passive_voice:   { before: '"The dashboard was built by me."', after: '"Built and shipped the analytics dashboard in 3 weeks."' },
-        no_links:        { before: '(contact section shows only name)', after: 'Add: linkedin.com/in/yourname | github.com/yourname' },
+        weak_verbs: { before: '"Was responsible for building the API."', after: '"Engineered a REST API that reduced latency by 35%."' },
+        no_metrics: { before: '"Managed the team and worked on projects."', after: '"Led a team of 6 and delivered 4 projects on time."' },
+        filler_phrases: { before: '"Self-starter and team player who is results-oriented."', after: 'Remove — replace with a specific accomplishment.' },
+        no_summary: { before: '(no summary section)', after: '"Senior Python engineer with 5yr in cloud-native SaaS. Reduced infra cost 40% at XYZ Corp."' },
+        passive_voice: { before: '"The dashboard was built by me."', after: '"Built and shipped the analytics dashboard in 3 weeks."' },
+        no_links: { before: '(contact section shows only name)', after: 'Add: linkedin.com/in/yourname | github.com/yourname' },
     };
 
     // Helper to build enhanced issue card with optional before/after
@@ -328,7 +328,7 @@ function renderDiagnosis(d) {
     const critList = document.getElementById('critical-issues-list');
     const warnList = document.getElementById('warning-issues-list');
     const suggList = document.getElementById('suggestion-list');
-    const strList  = document.getElementById('strength-list');
+    const strList = document.getElementById('strength-list');
 
     document.getElementById('critical-count').textContent = d.critical.length;
     document.getElementById('warning-count').textContent = d.warnings.length;
@@ -357,26 +357,26 @@ function renderDiagnosis(d) {
 
 async function loadInterviewPrep(jobId) {
     if (!currentCandidateId) return;
-    
+
     try {
         const response = await fetch(`/api/interview-prep/${currentCandidateId}/${jobId}`);
         const data = await response.json();
-        
+
         const section = document.getElementById('interview-prep-section');
         const questionsList = document.getElementById('prep-questions-list');
         const tipsList = document.getElementById('prep-tips-list');
-        
+
         document.getElementById('prep-job-title').textContent = `Preparing for ${data.job_title} at ${data.company}`;
-        
+
         questionsList.innerHTML = data.questions.map((q, i) => `
             <div class="glass-card" style="background: rgba(255,255,255,0.03); border: none; padding: 1rem;">
-                <p style="font-size: 0.7rem; color: var(--primary); margin-bottom: 0.5rem;">Question ${i+1}</p>
+                <p style="font-size: 0.7rem; color: var(--primary); margin-bottom: 0.5rem;">Question ${i + 1}</p>
                 <p style="font-weight: 500;">${q}</p>
             </div>
         `).join('');
-        
+
         tipsList.innerHTML = data.tips.map(t => `<li>${t}</li>`).join('');
-        
+
         section.style.display = 'block';
         section.scrollIntoView({ behavior: 'smooth' });
     } catch (error) {
@@ -393,14 +393,14 @@ async function loadLearningRoadmap(jobId) {
     try {
         const response = await fetch(`/api/learning-roadmap/${currentCandidateId}/${jobId}`);
         const data = await response.json();
-        
+
         const section = document.getElementById('learning-roadmap-section');
         const grid = document.getElementById('learning-grid');
-        
+
         section.style.display = 'block';
         section.scrollIntoView({ behavior: 'smooth' });
         grid.innerHTML = '';
-        
+
         if (data.roadmap.length === 0) {
             grid.innerHTML = '<div class="glass-card" style="grid-column: 1/-1; text-align: center; padding: 3rem;">You already have all the required skills for this role! 🎉</div>';
             return;
@@ -447,7 +447,7 @@ async function applyForJob(jobId, jobTitle) {
                 job_id: jobId
             })
         });
-        
+
         if (response.ok) {
             btn.innerHTML = '<i class="fas fa-check"></i> Applied';
             btn.style.background = '#4ade80';
@@ -481,7 +481,7 @@ async function loadUserApplications() {
 
             appliedSection.style.display = 'block';
             appsGrid.innerHTML = '';
-            
+
             appliedJobs.forEach(job => {
                 const card = document.createElement('div');
                 card.className = 'glass-card job-card fade-in';
@@ -547,7 +547,7 @@ function closeHelp() {
 }
 
 // Close modal when clicking outside
-window.onclick = function(event) {
+window.onclick = function (event) {
     const helpModal = document.getElementById('help-modal');
     const scheduleModal = document.getElementById('schedule-modal');
     if (event.target == helpModal) {
@@ -561,7 +561,7 @@ window.onclick = function(event) {
 function renderHistory(resumes) {
     const historyList = document.getElementById('resume-history');
     historyList.innerHTML = '';
-    
+
     resumes.forEach((res, index) => {
         const item = document.createElement('div');
         item.className = 'history-item fade-in';
@@ -584,7 +584,7 @@ function renderHistory(resumes) {
 
 async function loadHistoricalResume(resumeId) {
     if (!currentCandidateId) return;
-    
+
     document.getElementById('loading').style.display = 'block';
     document.getElementById('candidate-results').style.display = 'none';
 
@@ -607,15 +607,15 @@ async function loadCareerTrajectory() {
     try {
         const response = await fetch(`/api/career-trajectory/${currentCandidateId}`);
         const data = await response.json();
-        
+
         const section = document.getElementById('career-roadmap-section');
         const insights = document.getElementById('trajectory-insights');
         const timeline = document.getElementById('roadmap-timeline');
-        
+
         section.style.display = 'block';
         insights.textContent = data.insights;
         timeline.innerHTML = '';
-        
+
         data.trajectory.forEach((step, index) => {
             const node = document.createElement('div');
             node.className = 'roadmap-node fade-in';
@@ -635,50 +635,60 @@ async function loadCareerTrajectory() {
     }
 }
 
-let schedulingInfo = { candidateId: null, jobId: null };
 
-async function scheduleInterview(candidateId, jobId, name) {
-    schedulingInfo = { candidateId, jobId };
-    document.getElementById('schedule-name').textContent = name;
-    document.getElementById('schedule-modal').style.display = 'block';
+
+// HR Interview Management Functions
+async function loadHRInterviews(candidateId) {
+    try {
+        const response = await fetch(`/api/hr/interviews?candidate_id=${candidateId}`);
+        const interviews = await response.json();
+        return interviews;
+    } catch (error) {
+        console.error('Error loading HR interviews:', error);
+        return [];
+    }
 }
 
-function closeScheduleModal() {
-    document.getElementById('schedule-modal').style.display = 'none';
-}
-
-async function confirmSchedule() {
-    const date = document.getElementById('interview-date').value;
-    const time = document.getElementById('interview-time').value;
-    const type = document.getElementById('interview-type').value;
-    
-    if (!date || !time) {
-        alert('Please select both date and time.');
+async function cancelHRInterview(interviewId) {
+    if (!confirm('Are you sure you want to cancel this HR interview?')) {
         return;
     }
 
     try {
-        const response = await fetch('/api/schedule', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ 
-                candidate_id: schedulingInfo.candidateId, 
-                job_id: schedulingInfo.jobId, 
-                date,
-                time,
-                type
-            })
+        const response = await fetch(`/api/hr/interviews/${interviewId}/cancel`, {
+            method: 'POST'
         });
-        
+
         if (response.ok) {
-            alert('Interview scheduled!');
-            closeScheduleModal();
-            document.getElementById(`status-${schedulingInfo.candidateId}`).innerHTML = 
-                '<span style="color: #4ade80; font-size: 0.8rem;"><i class="fas fa-calendar-check"></i> Scheduled</span>';
+            alert('HR Interview cancelled');
+            return true;
         }
     } catch (error) {
-        console.error('Error scheduling:', error);
+        console.error('Error cancelling HR interview:', error);
     }
+    return false;
+}
+
+async function submitHRFeedback(interviewId, feedback, rating, interviewerName) {
+    try {
+        const response = await fetch(`/api/hr/interviews/${interviewId}/feedback`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                feedback,
+                rating,
+                interviewer_name: interviewerName
+            })
+        });
+
+        if (response.ok) {
+            alert('HR Feedback submitted successfully!');
+            return true;
+        }
+    } catch (error) {
+        console.error('Error submitting HR feedback:', error);
+    }
+    return false;
 }
 
 // Recruiter Dashboard Logic
@@ -724,7 +734,7 @@ async function showRankings(jobId, jobTitle) {
     const rankingResults = document.getElementById('ranking-results');
     const rankingsList = document.getElementById('rankings-list');
     const rankingTitle = document.getElementById('ranking-title');
-    
+
     // Store for re-rendering on toggle
     rankingsList.dataset.currentJobId = jobId;
     rankingsList.dataset.currentJobTitle = jobTitle;
@@ -752,10 +762,6 @@ async function showRankings(jobId, jobTitle) {
             item.style.display = 'flex';
             item.style.justifyContent = 'space-between';
             item.style.alignItems = 'center';
-            
-            const interviewBtn = cand.is_scheduled ? 
-                '<span style="color: #4ade80; font-size: 0.8rem;"><i class="fas fa-calendar-check"></i> Scheduled</span>' :
-                `<button class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;" onclick="scheduleInterview('${cand.candidate_id}', ${jobId}, '${cand.name}')">Schedule</button>`;
 
             const advanceBtn = `<button class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; background: rgba(99, 102, 241, 0.1); color: var(--primary); margin-left: 0.5rem;" onclick="advanceCandidateStage('${cand.candidate_id}', ${jobId}, ${cand.stage_index || 0})">Advance</button>`;
 
@@ -792,14 +798,13 @@ async function showRankings(jobId, jobTitle) {
                         <div style="font-size: 0.6rem; color: var(--text-secondary);">Match</div>
                     </div>
                     <div id="status-${cand.candidate_id}" style="display: flex; align-items: center;">
-                        ${interviewBtn}
                         ${advanceBtn}
                     </div>
                 </div>
             `;
             rankingsList.appendChild(item);
         });
-        
+
         rankingResults.scrollIntoView({ behavior: 'smooth' });
     } catch (error) {
         console.error('Error loading rankings:', error);
@@ -853,6 +858,11 @@ async function advanceCandidateStage(candidateId, jobId, currentStage) {
     const nextStage = stages[currentStage + 1];
     if (!nextStage) return;
 
+    if (nextStage === "Interviews") {
+        alert("The 'Interviews' stage is managed via the HR Interview Portal. Please schedule an HR interview to advance this candidate.");
+        return;
+    }
+
     try {
         const response = await fetch('/api/application/status', {
             method: 'POST',
@@ -898,7 +908,7 @@ let migrationLayers = [];
 function initTalentHeatmap() {
     if (talentMap) return;
     const loading = document.getElementById('map-loading');
-    
+
     setTimeout(() => {
         talentMap = L.map('talent-heatmap').setView([20, 0], 2);
         L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
@@ -917,13 +927,13 @@ async function updateTalentHeatmap(skill) {
     try {
         const response = await fetch(`/api/talent-heatmap?skill=${skill.toLowerCase()}`);
         const data = await response.json();
-        
+
         // 1. Heatmap Layer
         if (heatLayer) talentMap.removeLayer(heatLayer);
         const heatPoints = data.points.map(p => [p.lat, p.lng, p.count * 10]);
         heatLayer = L.heatLayer(heatPoints, {
             radius: 25, blur: 15, maxZoom: 13,
-            gradient: {0.4: 'cyan', 0.65: 'lime', 1: 'orange'}
+            gradient: { 0.4: 'cyan', 0.65: 'lime', 1: 'orange' }
         }).addTo(talentMap);
 
         // 2. Migration Paths
@@ -940,7 +950,7 @@ async function updateTalentHeatmap(skill) {
         });
 
         // 3. Stats & Widgets
-        const topCity = data.points.sort((a, b) => b.count - a.count)[0] || {city: "Bengaluru", count: 1200};
+        const topCity = data.points.sort((a, b) => b.count - a.count)[0] || { city: "Bengaluru", count: 1200 };
         document.getElementById('top-region-name').textContent = topCity.city;
         const total = data.points.reduce((a, b) => a + b.count, 0);
         document.getElementById('talent-count-stat').textContent = `${(total).toLocaleString()}`;
@@ -957,7 +967,7 @@ async function updateTalentHeatmap(skill) {
             const market = data.market[topCity.city] || data.market["Bengaluru"];
             if (market) updateMarketMeter(market);
         }
-        
+
         // Final map refresh
         setTimeout(() => talentMap.invalidateSize(), 500);
 
@@ -967,7 +977,7 @@ async function updateTalentHeatmap(skill) {
 function renderDiversityStats(metrics) {
     const container = document.getElementById('diversity-widget');
     container.innerHTML = '';
-    
+
     const categories = [
         { label: 'Male', val: metrics.Gender.M, color: 'var(--primary)' },
         { label: 'Female', val: metrics.Gender.F, color: 'var(--secondary)' }
@@ -994,7 +1004,7 @@ function updateMarketMeter(market) {
 
     label.textContent = market.Difficulty;
     timeToFill.textContent = `Avg Time to Fill: ${market.TimeFill}`;
-    
+
     // Meter Fill Logic
     const difficultyMap = { 'Low': 25, 'Medium': 50, 'High': 75, 'Extreme': 100 };
     const width = difficultyMap[market.Difficulty] || 50;
@@ -1024,7 +1034,7 @@ async function loadTalentAnalytics() {
         // Update KPI badge
         const demandEl = document.getElementById('skill-demand-badge');
         if (demandEl) demandEl.textContent = d.skill_trend?.trend || '+5%';
-    } catch(e) { console.error('Analytics error:', e); }
+    } catch (e) { console.error('Analytics error:', e); }
 }
 
 function renderSkillTrends(skills, currentTrend) {
@@ -1059,9 +1069,9 @@ function renderSalaryBenchmarks(salary, city) {
     if (note) note.textContent = `Values in ${salary.currency} ${salary.unit}`;
     const levels = [
         { level: 'Junior', color: 'var(--text-secondary)' },
-        { level: 'Mid',    color: 'var(--primary)' },
+        { level: 'Mid', color: 'var(--primary)' },
         { level: 'Senior', color: '#facc15' },
-        { level: 'Lead',   color: '#f472b6' }
+        { level: 'Lead', color: '#f472b6' }
     ];
     container.innerHTML = levels.map(l => `
         <div style="display:flex; justify-content:space-between; align-items:center; padding: 0.5rem 0.8rem; background: rgba(255,255,255,0.03); border-radius: 6px; border-left: 3px solid ${l.color};">
@@ -1151,9 +1161,9 @@ function renderMigrationSummary() {
 function switchHubSection(section) {
     document.querySelectorAll('.hub-pane').forEach(p => p.style.display = 'none');
     document.querySelectorAll('.hub-nav-item').forEach(i => i.classList.remove('active'));
-    
+
     document.getElementById(`hub-${section}-section`).style.display = 'block';
-    
+
     // Handle specific section activations
     if (section === 'insights') {
         initTalentHeatmap();
@@ -1164,7 +1174,7 @@ function switchHubSection(section) {
             }, 300);
         }
     }
-    
+
     // Update active nav item status
     const navItems = document.querySelectorAll('.hub-nav-item');
     navItems.forEach(item => {
@@ -1172,7 +1182,7 @@ function switchHubSection(section) {
             item.classList.add('active');
         }
     });
-    
+
     const extraMetrics = document.getElementById('talent-extra-metrics');
     if (extraMetrics) extraMetrics.style.display = section === 'insights' ? 'block' : 'none';
 }
@@ -1187,24 +1197,24 @@ async function startVideoRecording() {
         const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
         const videoPreview = document.getElementById('video-preview');
         videoPreview.srcObject = stream;
-        
+
         mediaRecorder = new MediaRecorder(stream);
         recordedChunks = [];
-        
+
         mediaRecorder.ondataavailable = (e) => {
             if (e.data.size > 0) recordedChunks.push(e.data);
         };
-        
+
         mediaRecorder.onstop = uploadVideoIntro;
-        
+
         mediaRecorder.start();
-        
+
         document.getElementById('start-video-btn').style.display = 'none';
         document.getElementById('stop-video-btn').style.display = 'block';
         document.getElementById('recording-indicator').style.display = 'block';
-        
+
         startVideoTimer();
-        
+
     } catch (err) {
         console.error("Recording error:", err);
         alert("Please allow camera/microphone access to record your introduction.");
@@ -1216,7 +1226,7 @@ function stopVideoRecording() {
         mediaRecorder.stop();
         mediaRecorder.stream.getTracks().forEach(track => track.stop());
     }
-    
+
     clearInterval(videoTimerInterval);
     document.getElementById('video-timer').style.display = 'none';
     document.getElementById('stop-video-btn').style.display = 'none';
@@ -1228,7 +1238,7 @@ function startVideoTimer() {
     let seconds = 0;
     const timerDisplay = document.getElementById('video-timer');
     timerDisplay.style.display = 'block';
-    
+
     videoTimerInterval = setInterval(() => {
         seconds++;
         const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
@@ -1242,7 +1252,7 @@ async function uploadVideoIntro() {
     const statusBox = document.getElementById('video-status-box');
     statusBox.innerHTML = `<p style="font-size: 0.8rem; font-weight: 600;"><i class="fas fa-spinner fa-spin"></i> AI Analyzing Cues...</p>
                            <p style="font-size: 0.7rem; color: var(--text-secondary);">Extracting keywords and sentiment.</p>`;
-    
+
     // Simulate upload and analysis
     setTimeout(async () => {
         try {
@@ -1252,10 +1262,10 @@ async function uploadVideoIntro() {
                 body: JSON.stringify({ candidate_id: currentCandidateId || 101 })
             });
             const data = await response.json();
-            
+
             statusBox.innerHTML = `<p style="font-size: 0.8rem; font-weight: 600; color: #4ade80;"><i class="fas fa-check-circle"></i> AI Analysis Complete</p>
                                    <p style="font-size: 0.7rem; color: var(--text-secondary);">Confidence: ${data.confidence}% | ${data.sentiment}</p>`;
-            
+
         } catch (error) {
             console.error(error);
             statusBox.innerHTML = `<p style="color: var(--accent);">Analysis failed. Please try again.</p>`;
@@ -1280,7 +1290,7 @@ async function showVideoAIReport(candidateId) {
         document.getElementById('v-conf-score').textContent = `${report.confidence}%`;
         document.getElementById('v-sentiment-label').textContent = report.sentiment;
         document.getElementById('v-transcript').textContent = `"...${report.transcript}..."`;
-        
+
         const emotionsDiv = document.getElementById('v-emotions');
         emotionsDiv.innerHTML = report.emotions.map(e => `
             <div style="background: rgba(255,255,255,0.05); padding: 0.4rem 0.8rem; border-radius: 20px; border: 1px solid var(--glass-border); font-size: 0.7rem;">
@@ -1289,7 +1299,7 @@ async function showVideoAIReport(candidateId) {
         `).join('');
 
         document.getElementById('video-report-modal').style.display = 'block';
-        
+
     } catch (error) {
         console.error(error);
     }
@@ -1301,10 +1311,10 @@ let activeResumeId = null;
 function renderResumeVersions(candidate) {
     const versionsList = document.getElementById('resume-versions-list');
     if (!versionsList) return;
-    
+
     versionsList.innerHTML = '';
     const resumes = candidate.resumes || [];
-    
+
     // Set first as active if none set
     if (!activeResumeId && resumes.length > 0) activeResumeId = resumes[0].id;
 
@@ -1319,7 +1329,7 @@ function renderResumeVersions(candidate) {
         versionCard.style.position = 'relative';
         versionCard.style.border = isActive ? '1px solid var(--secondary)' : '1px solid var(--glass-border)';
         versionCard.style.background = isActive ? 'rgba(168, 85, 247, 0.05)' : 'rgba(255, 255, 255, 0.02)';
-        
+
         versionCard.onclick = () => {
             activeResumeId = res.id;
             renderResumeVersions(candidate);
@@ -1345,7 +1355,7 @@ function renderResumeVersions(candidate) {
 
 async function optimizeForJob(jobId) {
     if (!currentCandidateId) return;
-    
+
     // UI Feedback
     const loadingOverlay = document.createElement('div');
     loadingOverlay.style = "position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 10, 18, 0.9); z-index: 9999; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(5px);";
@@ -1368,12 +1378,12 @@ async function optimizeForJob(jobId) {
                 resume_id: activeResumeId
             })
         });
-        
+
         const data = await response.json();
-        
+
         // Remove overlay
         document.body.removeChild(loadingOverlay);
-        
+
         if (data.new_version) {
             activeResumeId = data.new_version.id;
             // Fetch updated candidate to refresh lists
@@ -1408,12 +1418,12 @@ async function submitInterviewerFeedback() {
     const culture = document.getElementById('f-culture').value;
     const comm = document.getElementById('f-comm').value;
     const comments = document.getElementById('f-comments').value;
-    
+
     if (!interviewer || !comments) {
         alert("Please provide name and comments.");
         return;
     }
-    
+
     try {
         const response = await fetch('/api/feedback/submit', {
             method: 'POST',
@@ -1425,7 +1435,7 @@ async function submitInterviewerFeedback() {
                 comments
             })
         });
-        
+
         if (response.ok) {
             alert("Feedback submitted successfully!");
             document.getElementById('feedback-modal').style.display = 'none';
@@ -1438,26 +1448,26 @@ async function submitInterviewerFeedback() {
 async function openDecisionSupport(candidateId) {
     const modal = document.getElementById('decision-modal');
     modal.style.display = 'block';
-    
+
     try {
         const response = await fetch(`/api/feedback/synthesize/${candidateId}`);
         const data = await response.json();
-        
+
         if (data.error) {
             alert(data.error);
             modal.style.display = 'none';
             return;
         }
-        
+
         document.getElementById('d-consensus-score').textContent = `${data.overall_score}%`;
         document.getElementById('d-summary').textContent = data.summary;
-        
+
         const consensusList = document.getElementById('d-consensus-list');
         consensusList.innerHTML = data.consensus.map(c => `<li>${c.trait}: ${c.sentiment} (${c.score.toFixed(1)}/5)</li>`).join('') || '<li>No clear consensus yet.</li>';
-        
+
         const conflictList = document.getElementById('d-conflicts-list');
         conflictList.innerHTML = data.conflicts.map(c => `<li>${c.trait}: ${c.details}</li>`).join('') || '<li>No significant conflicts detected.</li>';
-        
+
         const badge = document.getElementById('d-recommendation-badge');
         if (data.overall_score > 80) {
             badge.innerHTML = '<span class="badge" style="background: #4ade80; color: white;">Strong Hire</span>';
