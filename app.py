@@ -8,7 +8,7 @@ import re
 import random
 from datetime import datetime
 from nlp_engine import extract_text_from_bytes, clean_text, extract_skills, calculate_similarity, analyze_skill_gap
-from hr_api import hr_bp
+from hr_module.api import hr_bp
 
 app = Flask(__name__)
 app.secret_key = 'career_quest_secret_key_2024' # Change this in production
@@ -308,7 +308,7 @@ def recruiter_portal():
 def hr_interviews_page():
     if not session.get('hr_logged_in'):
         return redirect(url_for('hr_login_page'))
-    return render_template('hr_interviews.html')
+    return render_template('hr/dashboard.html')
 
 @app.route('/hr-login', methods=['GET', 'POST'])
 def hr_login_page():
@@ -321,9 +321,9 @@ def hr_login_page():
             session['hr_logged_in'] = True
             return redirect(url_for('hr_interviews_page'))
         else:
-            return render_template('hr_login.html', error="Invalid email or password")
+            return render_template('hr/login.html', error="Invalid email or password")
             
-    return render_template('hr_login.html')
+    return render_template('hr/login.html')
 
 @app.route('/hr-logout')
 def hr_logout():
@@ -576,7 +576,7 @@ def upload_resume():
         return jsonify({"error": "Internal server error during processing", "details": str(e)}), 500
 @app.route('/api/rank/<int:job_id>', methods=['GET'])
 def rank_candidates(job_id):
-    from hr_interviews import hr_scheduler
+    from hr_module.scheduler import hr_scheduler
     job = next((j for j in jobs if j['id'] == job_id), None)
     if not job:
         return jsonify({"error": "Job not found"}), 404
@@ -653,7 +653,7 @@ def submit_assessment():
 
 @app.route('/api/user/applications/<candidate_id>', methods=['GET'])
 def fetch_user_applications(candidate_id):
-    from hr_interviews import hr_scheduler
+    from hr_module.scheduler import hr_scheduler
     user_apps = [a for a in applications if a['candidate_id'] == candidate_id]
     
     results = []

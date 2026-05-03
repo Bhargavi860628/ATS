@@ -4,7 +4,7 @@ Dedicated endpoints for HR interview scheduling and management
 """
 
 from flask import Blueprint, request, jsonify
-from hr_interviews import hr_scheduler
+from .scheduler import hr_scheduler
 
 hr_bp = Blueprint('hr_interviews', __name__, url_prefix='/api/hr')
 
