@@ -265,12 +265,11 @@
                             <h3 id="stat-completion-rate">0%</h3>
                             <p>Completion Rate</p>
                         </div>
-                    </div>
-                    <!-- Ready for Interview -->
-                    <div class="glass-card" style="margin-bottom: 2rem; border-color: rgba(74, 222, 128, 0.3);">
-                        <h2 style="margin-bottom: 1.5rem; color: #4ade80;"><i class="fas fa-user-clock"></i> Candidates Ready for HR Interview</h2>
-                        <div id="ready-candidates-list" class="hr-interviews-list" style="max-height: 300px; overflow-y: auto;">
-                            <p style="text-align: center; color: var(--text-secondary); padding: 1rem;">Loading candidates...</p>
+                    <!-- All Applicants -->
+                    <div class="glass-card" style="margin-bottom: 2rem; border-color: rgba(99, 102, 241, 0.3);">
+                        <h2 style="margin-bottom: 1.5rem; color: var(--primary);"><i class="fas fa-users"></i> All Job Applicants</h2>
+                        <div id="all-applicants-list" class="hr-interviews-list" style="max-height: 400px; overflow-y: auto;">
+                            <p style="text-align: center; color: var(--text-secondary); padding: 1rem;">Loading applicants...</p>
                         </div>
                     </div>
 
@@ -505,7 +504,7 @@
             loadHRStats();
             loadUpcomingInterviews();
             loadAllInterviews();
-            loadReadyCandidates();
+            loadAllApplicants();
         });
 
         async function loadHRStats() {
@@ -537,13 +536,13 @@
                 container.innerHTML = interviews.map(interview => `
                     <div class="hr-interview-item">
                         <div style="flex: 1;">
-                            <h4 style="margin: 0 0 0.5rem 0;">Candidate: ${interview.candidate_id}</h4>
+                            <h4 style="margin: 0 0 0.5rem 0;">${interview.candidate_name} <span style="font-size: 0.7rem; color: var(--text-secondary); opacity: 0.7;">(ID: ${interview.candidate_id})</span></h4>
                             <p style="margin: 0; color: var(--text-secondary); font-size: 0.85rem;">
-                                <i class="fas fa-briefcase"></i> Job ID: ${interview.job_id} | 
+                                <i class="fas fa-briefcase"></i> <strong>${interview.job_title}</strong> | 
                                 <i class="fas fa-calendar"></i> ${interview.date} at ${interview.time} | 
                                 <i class="fas fa-tag"></i> ${interview.type}
                             </p>
-                            ${interview.notes ? `<p style="margin: 0.5rem 0 0 0; color: var(--text-secondary); font-size: 0.8rem;"><i class="fas fa-sticky-note"></i> ${interview.notes}</p>` : ''}
+                            ${interview.notes ? `<p style="margin: 0.5rem 0 0 0; color: var(--text-secondary); font-size: 0.8rem; background: rgba(255,255,255,0.03); padding: 0.5rem; border-radius: 4px;"><i class="fas fa-sticky-note"></i> ${interview.notes}</p>` : ''}
                         </div>
                         <div class="hr-actions">
                             <span class="status-badge status-scheduled">${interview.status}</span>
@@ -581,13 +580,15 @@
                 return `
                     <div class="hr-interview-item">
                         <div style="flex: 1;">
-                            <h4 style="margin: 0 0 0.5rem 0;">Candidate: ${interview.candidate_id}</h4>
+                            <h4 style="margin: 0 0 0.5rem 0;">${interview.candidate_name}</h4>
                             <p style="margin: 0; color: var(--text-secondary); font-size: 0.85rem;">
-                                <i class="fas fa-briefcase"></i> Job ID: ${interview.job_id} | 
+                                <i class="fas fa-briefcase"></i> ${interview.job_title} | 
                                 <i class="fas fa-calendar"></i> ${interview.date} at ${interview.time} | 
                                 <i class="fas fa-tag"></i> ${interview.type}
                             </p>
-                            ${interview.feedback ? `<p style="margin: 0.5rem 0 0 0; color: var(--text-secondary); font-size: 0.8rem;"><i class="fas fa-comment"></i> ${interview.feedback.substring(0, 100)}...</p>` : ''}
+                            ${interview.feedback ? `<div style="margin: 0.5rem 0 0 0; color: var(--text-secondary); font-size: 0.8rem; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 0.5rem;">
+                                <strong>Feedback:</strong> ${interview.feedback.substring(0, 150)}...
+                            </div>` : ''}
                         </div>
                         <div class="hr-actions">
                             <span class="status-badge status-${statusClass}">${interview.status}</span>
@@ -730,35 +731,43 @@
             renderInterviews(filtered);
         }
 
-        async function loadReadyCandidates() {
+        async function loadAllApplicants() {
             try {
-                const response = await fetch('/api/hr/ready-candidates');
-                const ready = await response.json();
+                const response = await fetch('/api/hr/all-applicants');
+                const applicants = await response.json();
                 
-                const container = document.getElementById('ready-candidates-list');
+                const container = document.getElementById('all-applicants-list');
                 
-                if (ready.length === 0) {
-                    container.innerHTML = '<p style="text-align: center; color: var(--text-secondary); padding: 1rem;">No candidates currently waiting for HR interviews.</p>';
+                if (applicants.length === 0) {
+                    container.innerHTML = '<p style="text-align: center; color: var(--text-secondary); padding: 1rem;">No applicants found.</p>';
                     return;
                 }
                 
-                container.innerHTML = ready.map(item => `
-                    <div class="hr-interview-item" style="border-left: 3px solid #4ade80;">
+                container.innerHTML = applicants.map(item => `
+                    <div class="hr-interview-item" style="border-left: 4px solid var(--primary); background: rgba(99, 102, 241, 0.03);">
                         <div style="flex: 1;">
-                            <h4 style="margin: 0 0 0.2rem 0;">${item.candidate_name} <span style="font-size: 0.7rem; color: var(--text-secondary);">(ID: ${item.candidate_id})</span></h4>
-                            <p style="margin: 0; color: var(--text-secondary); font-size: 0.8rem;">
-                                Applying for: <strong>${item.job_title}</strong> at ${item.company}
+                            <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem;">
+                                <h4 style="margin: 0;">${item.candidate_name}</h4>
+                                <span class="badge" style="background: rgba(99, 102, 241, 0.1); color: var(--primary); border: none; font-size: 0.7rem; padding: 2px 8px;">${item.score}% Match</span>
+                                <span class="badge" style="background: rgba(168, 85, 247, 0.1); color: #a855f7; border: none; font-size: 0.7rem; padding: 2px 8px;">${item.status}</span>
+                            </div>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: 0.85rem;">
+                                <i class="fas fa-briefcase"></i> <strong>${item.job_title}</strong> at ${item.company}
                             </p>
+                            <div style="display: flex; gap: 0.3rem; margin-top: 0.5rem; flex-wrap: wrap;">
+                                ${item.skills.slice(0, 5).map(s => `<span style="font-size: 0.7rem; padding: 2px 6px; background: rgba(255,255,255,0.05); border-radius: 4px; border: 1px solid rgba(255,255,255,0.1);">${s}</span>`).join('')}
+                                ${item.skills.length > 5 ? `<span style="font-size: 0.7rem; color: var(--text-secondary);">+${item.skills.length-5} more</span>` : ''}
+                            </div>
                         </div>
                         <div class="hr-actions">
                             <button class="hr-btn hr-btn-primary" onclick="preFillSchedule('${item.candidate_id}', ${item.job_id})">
-                                <i class="fas fa-calendar-plus"></i> Schedule
+                                <i class="fas fa-calendar-plus"></i> Schedule Interview
                             </button>
                         </div>
                     </div>
                 `).join('');
             } catch (error) {
-                console.error('Error loading ready candidates:', error);
+                console.error('Error loading applicants:', error);
             }
         }
 

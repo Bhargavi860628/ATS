@@ -1025,5 +1025,28 @@ def handle_500(e):
     app.logger.error(f"Internal Server Error: {e}")
     return jsonify({"error": "Internal Server Error", "details": str(e)}), 500
 
+def seed_data():
+    """Seed the database with realistic candidate records for the HR portal demo"""
+    global candidates, applications
+    
+    mock_candidates = [
+        {"id": "cand-001", "name": "Arjun Mehta", "skills": ["python", "flask", "react", "sql"], "resumes": [{"id": "r1", "text": "Arjun Mehta - Senior Software Engineer with 5 years experience in Python and React...", "skills": ["python", "flask", "react", "sql"]}]},
+        {"id": "cand-002", "name": "Priya Sharma", "skills": ["python", "machine learning", "nlp"], "resumes": [{"id": "r2", "text": "Priya Sharma - Data Scientist specializing in NLP and predictive modeling...", "skills": ["python", "machine learning", "nlp"]}]},
+        {"id": "cand-003", "name": "Rahul Iyer", "skills": ["javascript", "html", "css", "react"], "resumes": [{"id": "r3", "text": "Rahul Iyer - Frontend Developer focused on creating stunning user experiences...", "skills": ["javascript", "html", "css", "react"]}]},
+        {"id": "cand-004", "name": "Sneha Gupta", "skills": ["docker", "kubernetes", "aws", "python"], "resumes": [{"id": "r4", "text": "Sneha Gupta - DevOps Engineer with a passion for automation and cloud infrastructure...", "skills": ["docker", "kubernetes", "aws", "python"]}]}
+    ]
+    
+    for c in mock_candidates:
+        candidates[c["id"]] = c
+        
+    # Seed applications
+    applications.extend([
+        {"candidate_id": "cand-001", "job_id": 1, "status": "Assessment"},
+        {"candidate_id": "cand-003", "job_id": 3, "status": "Assessment"},
+        {"candidate_id": "cand-002", "job_id": 2, "status": "Screening"},
+        {"candidate_id": "cand-004", "job_id": 4, "status": "Interviews"}
+    ])
+
 if __name__ == '__main__':
+    seed_data()
     app.run(debug=True, port=3000)

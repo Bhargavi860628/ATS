@@ -43,7 +43,21 @@ def get_hr_interviews():
     job_id = request.args.get('job_id')
     
     interviews = hr_scheduler.get_hr_interviews(candidate_id, job_id)
-    return jsonify(interviews), 200
+    
+    # Enrich with names
+    try:
+        from app import candidates, jobs
+        enriched = []
+        for i in interviews:
+            i_copy = i.copy()
+            cand = candidates.get(i['candidate_id'])
+            job = next((j for j in jobs if j['id'] == i['job_id']), None)
+            i_copy['candidate_name'] = cand['name'] if cand else "Unknown"
+            i_copy['job_title'] = job['title'] if job else "Unknown"
+            enriched.append(i_copy)
+        return jsonify(enriched), 200
+    except ImportError:
+        return jsonify(interviews), 200
 
 @hr_bp.route('/interviews/<interview_id>', methods=['GET'])
 def get_hr_interview(interview_id):
@@ -103,7 +117,7 @@ def get_interview_types():
 def get_ready_candidates():
     """Get candidates who are ready for HR interviews (in Assessment stage)"""
     try:
-        from app import applications, candidates, jobs
+        from app import applications, candidates, jobs, calculate_similarity
         ready = []
         for app_record in applications:
             if app_record.get('status') == "Assessment":
@@ -112,13 +126,49 @@ def get_ready_candidates():
                 cand = candidates.get(c_id)
                 job = next((j for j in jobs if j['id'] == j_id), None)
                 if cand and job:
+                    # Calculate score
+                    latest_resume = cand["resumes"][-1]
+                    score = round(calculate_similarity(latest_resume['text'], job['description']) * 100, 2)
+                    
                     ready.append({
                         "candidate_id": c_id,
                         "candidate_name": cand['name'],
                         "job_id": j_id,
                         "job_title": job['title'],
-                        "company": job['company']
+                        "company": job['company'],
+                        "score": score,
+                        "skills": latest_resume['skills']
                     })
         return jsonify(ready), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@hr_bp.route('/all-applicants', methods=['GET'])
+def get_all_applicants():
+    """Get all candidates who have applied, regardless of stage"""
+    try:
+        from app import applications, candidates, jobs, calculate_similarity
+        all_apps = []
+        for app_record in applications:
+            c_id = app_record['candidate_id']
+            j_id = app_record['job_id']
+            cand = candidates.get(c_id)
+            job = next((j for j in jobs if j['id'] == j_id), None)
+            if cand and job:
+                # Calculate score
+                latest_resume = cand["resumes"][-1]
+                score = round(calculate_similarity(latest_resume['text'], job['description']) * 100, 2)
+                
+                all_apps.append({
+                    "candidate_id": c_id,
+                    "candidate_name": cand['name'],
+                    "job_id": j_id,
+                    "job_title": job['title'],
+                    "company": job['company'],
+                    "score": score,
+                    "skills": latest_resume['skills'],
+                    "status": app_record.get('status', 'Applied')
+                })
+        return jsonify(all_apps), 200
     except Exception as e:
         return jsonify({"error": str(e)}), 500
