@@ -605,6 +605,40 @@
                         </div>
                     </div>
 
+                    <!-- Section: Master Pipeline -->
+                    <div id="hub-pipeline-section" class="hub-pane fade-in" style="display: none;">
+                        <div class="glass-card" style="margin: 0;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                                <div>
+                                    <h2>Master Application Pipeline</h2>
+                                    <p style="color: var(--text-secondary);">Bird's eye view of all candidates across all positions.</p>
+                                </div>
+                                <div style="display: flex; gap: 1rem;">
+                                    <button class="btn btn-primary" onclick="window.location.href='/hr-interviews'">
+                                        <i class="fas fa-external-link-alt"></i> Open HR Portal
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="glass-card" style="background: rgba(99, 102, 241, 0.05); border: 1px dashed var(--primary); margin-bottom: 2rem; padding: 1.5rem;">
+                                <div style="display: flex; align-items: center; gap: 1rem;">
+                                    <div style="font-size: 2rem; color: var(--primary);"><i class="fas fa-sync-alt fa-spin"></i></div>
+                                    <div>
+                                        <h4 style="margin-bottom: 0.2rem;">Live Portal Sync Active</h4>
+                                        <p style="font-size: 0.8rem; color: var(--text-secondary);">All applications from the Candidate Portal are automatically mirrored to the HR Interview Management system.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="master-pipeline-list" style="margin-top: 1rem;">
+                                <div style="text-align: center; padding: 3rem;">
+                                    <i class="fas fa-users-cog fa-3x" style="color: var(--primary); opacity: 0.3; margin-bottom: 1rem;"></i>
+                                    <p style="color: var(--text-secondary);">Loading master pipeline data...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Ranking View (Appears on selecting job) -->
                     <div id="ranking-results" style="display: none; margin-top: 0;" class="fade-in">
                         <div class="glass-card" style="margin: 0;">

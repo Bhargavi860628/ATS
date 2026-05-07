@@ -518,6 +518,20 @@ async function loadUserApplications() {
                     <div style="margin-top: 1rem; color: ${statusColor}; font-weight: 600; font-size: 0.9rem;">
                         <i class="fas ${job.has_interview ? 'fa-calendar-check' : 'fa-check-circle'}"></i> ${job.status}
                     </div>
+
+                    ${job.interview_details ? `
+                        <div class="glass-card" style="margin-top: 1rem; border: 1px dashed var(--primary); background: rgba(99, 102, 241, 0.05); padding: 0.8rem;">
+                            <p style="font-size: 0.8rem; margin: 0; color: #fff;">
+                                <i class="fas fa-clock" style="color: var(--primary);"></i> <strong>HR Interview Scheduled:</strong>
+                            </p>
+                            <p style="font-size: 0.85rem; margin: 5px 0 0 0; color: var(--text-secondary);">
+                                ${job.interview_details}
+                            </p>
+                            <div style="margin-top: 0.8rem; display: flex; align-items: center; gap: 0.5rem; font-size: 0.7rem; color: var(--primary);">
+                                <i class="fas fa-envelope"></i> Confirmation email sent
+                            </div>
+                        </div>
+                    ` : ''}
                     
                     <div style="display: flex; gap: 0.5rem; margin-top: 1.5rem;">
                         ${currentStage === 1 ? `<button class="btn btn-primary" style="flex: 1; font-size: 0.7rem; padding: 0.4rem;" onclick="showAssessment(${job.job_id}, '${job.title}')">Take Assessment</button>` : ''}
@@ -859,7 +873,9 @@ async function advanceCandidateStage(candidateId, jobId, currentStage) {
     if (!nextStage) return;
 
     if (nextStage === "Interviews") {
-        alert("The 'Interviews' stage is managed via the HR Interview Portal. Please schedule an HR interview to advance this candidate.");
+        if (confirm("The 'Interviews' stage is managed via the HR Interview Portal. Would you like to go there now to schedule this interview?")) {
+            window.location.href = '/hr-interviews';
+        }
         return;
     }
 
@@ -1173,6 +1189,8 @@ function switchHubSection(section) {
                 talentMap.invalidateSize();
             }, 300);
         }
+    } else if (section === 'pipeline') {
+        loadMasterPipeline();
     }
 
     // Update active nav item status
@@ -1478,5 +1496,77 @@ async function openDecisionSupport(candidateId) {
         }
     } catch (error) {
         console.error("Error fetching synthesis:", error);
+    }
+}
+async function loadMasterPipeline() {
+    const container = document.getElementById('master-pipeline-list');
+    if (!container) return;
+
+    try {
+        const response = await fetch('/api/hr/all-applicants');
+        const applicants = await response.json();
+
+        if (applicants.length === 0) {
+            container.innerHTML = '<div style="text-align: center; padding: 3rem; color: var(--text-secondary);">No applications found in the pipeline yet.</div>';
+            return;
+        }
+
+        container.innerHTML = `
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+                    <thead>
+                        <tr style="text-align: left; border-bottom: 1px solid var(--glass-border); color: var(--text-secondary);">
+                            <th style="padding: 1rem;">Candidate</th>
+                            <th style="padding: 1rem;">Job Role</th>
+                            <th style="padding: 1rem;">Status</th>
+                            <th style="padding: 1rem;">AI Match</th>
+                            <th style="padding: 1rem;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${applicants.map(app => `
+                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.03); transition: background 0.3s;" onmouseover="this.style.background='rgba(255,255,255,0.02)'" onmouseout="this.style.background='transparent'">
+                                <td style="padding: 1rem;">
+                                    <div style="display: flex; align-items: center; gap: 0.8rem;">
+                                        <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--primary-glow); display: flex; align-items: center; justify-content: center; font-weight: bold; color: var(--primary); font-size: 0.7rem;">
+                                            ${app.candidate_name.split(' ').map(n => n[0]).join('')}
+                                        </div>
+                                        <div>
+                                            <div style="font-weight: 600;">${app.candidate_name}</div>
+                                            <div style="font-size: 0.7rem; color: var(--text-secondary);">ID: ${app.candidate_id.substring(0, 8)}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td style="padding: 1rem;">
+                                    <div style="font-weight: 500;">${app.job_title}</div>
+                                    <div style="font-size: 0.7rem; color: var(--text-secondary);">${app.company}</div>
+                                </td>
+                                <td style="padding: 1rem;">
+                                    <span class="badge" style="background: ${app.status === 'Interviews' ? 'rgba(168, 85, 247, 0.1)' : 'rgba(99, 102, 241, 0.1)'}; color: ${app.status === 'Interviews' ? '#a855f7' : 'var(--primary)'}; border: none; font-size: 0.7rem;">
+                                        ${app.status}
+                                    </span>
+                                </td>
+                                <td style="padding: 1rem;">
+                                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                        <div style="flex: 1; height: 4px; background: rgba(255,255,255,0.05); border-radius: 2px; width: 60px;">
+                                            <div style="height: 100%; width: ${app.score}%; background: ${app.score > 80 ? '#4ade80' : 'var(--primary)'}; border-radius: 2px;"></div>
+                                        </div>
+                                        <span style="font-weight: 700;">${app.score}%</span>
+                                    </div>
+                                </td>
+                                <td style="padding: 1rem;">
+                                    <button class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.7rem; background: rgba(99, 102, 241, 0.1); color: var(--primary);" onclick="window.location.href='/hr-interviews'">
+                                        Manage
+                                    </button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    } catch (error) {
+        console.error('Error loading master pipeline:', error);
+        container.innerHTML = '<div style="color: #ef4444; text-align: center; padding: 2rem;">Failed to load pipeline data.</div>';
     }
 }

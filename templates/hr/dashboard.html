@@ -246,7 +246,12 @@
                     <!-- Statistics -->
                     <div class="hr-stats-grid">
                         <div class="hr-stat-card">
-                            <i class="fas fa-calendar" style="font-size: 2rem; color: var(--primary);"></i>
+                            <i class="fas fa-users" style="font-size: 2rem; color: var(--primary);"></i>
+                            <h3 id="stat-total-applicants">0</h3>
+                            <p>Total Applicants</p>
+                        </div>
+                        <div class="hr-stat-card">
+                            <i class="fas fa-calendar" style="font-size: 2rem; color: var(--secondary);"></i>
                             <h3 id="stat-total">0</h3>
                             <p>Total Interviews</p>
                         </div>
@@ -449,6 +454,47 @@
         </div>
     </div>
 
+    <!-- Conduct Interview Modal -->
+    <div id="conduct-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content" style="max-width: 800px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h2><i class="fas fa-video" style="color: var(--primary);"></i> Conduct HR Interview</h2>
+                <span class="close" onclick="closeConductModal()"
+                    style="cursor: pointer; font-size: 1.5rem;">&times;</span>
+            </div>
+
+            <div id="conduct-candidate-info" style="margin-bottom: 1.5rem; padding: 1rem; background: rgba(99, 102, 241, 0.05); border-radius: 8px;">
+                <!-- Filled via JS -->
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                <div>
+                    <h3 style="font-size: 0.9rem; margin-bottom: 1rem;"><i class="fas fa-list-check"></i> Interview Checklist</h3>
+                    <ul style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.8;">
+                        <li>Verify identity and background</li>
+                        <li>Review technical skills and projects</li>
+                        <li>Assess cultural alignment</li>
+                        <li>Discuss salary expectations</li>
+                        <li>Q&A from candidate</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 style="font-size: 0.9rem; margin-bottom: 1rem;"><i class="fas fa-pen-to-square"></i> Live Notes</h3>
+                    <textarea id="live-notes" style="height: 150px; width: 100%; border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.2); color: white; padding: 10px; border-radius: 8px;"></textarea>
+                </div>
+            </div>
+
+            <div style="margin-top: 1.5rem; display: flex; gap: 1rem;">
+                <button type="button" class="hr-btn hr-btn-primary" style="flex: 1;" onclick="submitConductSession()">
+                    <i class="fas fa-check-double"></i> Complete & Post Feedback
+                </button>
+                <button type="button" class="hr-btn hr-btn-secondary" onclick="closeConductModal()" style="flex: 1;">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Feedback Modal -->
     <div id="feedback-modal" class="modal-overlay" style="display: none;">
         <div class="modal-content">
@@ -512,6 +558,7 @@
                 const response = await fetch('/api/hr/stats');
                 const stats = await response.json();
 
+                document.getElementById('stat-total-applicants').textContent = stats.total_applicants || 0;
                 document.getElementById('stat-total').textContent = stats.total;
                 document.getElementById('stat-scheduled').textContent = stats.scheduled;
                 document.getElementById('stat-completed').textContent = stats.completed;
@@ -546,6 +593,9 @@
                         </div>
                         <div class="hr-actions">
                             <span class="status-badge status-scheduled">${interview.status}</span>
+                            <button class="hr-btn hr-btn-primary" onclick="showConductModal('${interview.id}')" style="background: var(--primary); border: none;">
+                                <i class="fas fa-video"></i> Conduct
+                            </button>
                             <button class="hr-btn hr-btn-primary" onclick="showFeedbackModal('${interview.id}')">
                                 <i class="fas fa-comment"></i> Feedback
                             </button>
@@ -593,6 +643,9 @@
                         <div class="hr-actions">
                             <span class="status-badge status-${statusClass}">${interview.status}</span>
                             ${interview.status === 'Scheduled' ? `
+                                <button class="hr-btn hr-btn-primary" onclick="showConductModal('${interview.id}')" style="background: var(--primary); border: none;">
+                                    <i class="fas fa-video"></i> Conduct
+                                </button>
                                 <button class="hr-btn hr-btn-primary" onclick="showFeedbackModal('${interview.id}')">
                                     <i class="fas fa-comment"></i> Feedback
                                 </button>
@@ -604,6 +657,48 @@
                     </div>
                 `;
             }).join('');
+        }
+
+        let currentInterviewId = null;
+
+        function showConductModal(interviewId) {
+            currentInterviewId = interviewId;
+            const interview = allInterviews.find(i => i.id === interviewId);
+            
+            if (!interview) return;
+
+            document.getElementById('conduct-candidate-info').innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                    <div>
+                        <h4 style="margin: 0; color: var(--primary);">${interview.candidate_name}</h4>
+                        <p style="margin: 5px 0 0 0; font-size: 0.85rem;">${interview.job_title}</p>
+                    </div>
+                    <div style="text-align: right;">
+                        <span class="badge" style="background: rgba(99, 102, 241, 0.1); color: var(--primary); border: none;">${interview.type}</span>
+                        <p style="margin: 5px 0 0 0; font-size: 0.75rem; color: var(--text-secondary);">${interview.date} at ${interview.time}</p>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('conduct-modal').style.display = 'flex';
+        }
+
+        function closeConductModal() {
+            document.getElementById('conduct-modal').style.display = 'none';
+            document.getElementById('live-notes').value = '';
+        }
+
+        async function submitConductSession() {
+            const notes = document.getElementById('live-notes').value;
+            if (!notes) {
+                alert('Please provide some interview notes.');
+                return;
+            }
+
+            // Pre-fill feedback modal with notes
+            closeConductModal();
+            showFeedbackModal(currentInterviewId);
+            document.getElementById('interviewer-feedback').value = notes;
         }
 
         function showScheduleModal() {
@@ -635,7 +730,8 @@
                 });
 
                 if (response.ok) {
-                    alert('HR Interview scheduled successfully!');
+                    const result = await response.json();
+                    alert('HR Interview scheduled successfully!\n\n' + (result.email_status || 'Notification sent to candidate.'));
                     closeScheduleModal();
                     loadHRStats();
                     loadUpcomingInterviews();

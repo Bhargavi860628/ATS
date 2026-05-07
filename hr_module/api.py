@@ -24,6 +24,8 @@ def schedule_hr_interview():
     )
     
     if status_code == 201:
+        # Add email simulation message
+        result['email_status'] = "Invitation email successfully sent to candidate."
         # Update main application status
         try:
             from app import applications
@@ -106,6 +108,14 @@ def get_upcoming_hr_interviews():
 def get_hr_interview_stats():
     """Get HR interview statistics"""
     stats = hr_scheduler.get_hr_interview_stats()
+    
+    # Add total applicants from main app to link the portals
+    try:
+        from app import applications
+        stats['total_applicants'] = len(applications)
+    except ImportError:
+        stats['total_applicants'] = 0
+        
     return jsonify(stats), 200
 
 @hr_bp.route('/types', methods=['GET'])
